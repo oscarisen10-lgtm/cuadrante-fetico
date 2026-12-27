@@ -3,7 +3,6 @@ import { User, Lock, Mail, ShieldCheck, KeyRound, X } from 'lucide-react';
 import { loginUser, registerUser, resetPassword } from '../services/firebaseService';
 import { InputGroup } from './UIComponents';
 import CamposEmpresaAlta from './CamposEmpresaAlta';
-import BotonesSociales from './BotonesSociales';
 import { URL_PRIVACIDAD, URL_SOPORTE } from '../constants/config';
 import { useOtrasEmpresas } from '../hooks/useOtrasEmpresas';
 import { perfilDesdeFormulario } from '../utils/perfilAlta';
@@ -70,16 +69,12 @@ export default function AuthView({ onClose, registroInicial = false }) {
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [recoveryError, setRecoveryError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  // Fallo al entrar con Google/Apple. Aparte de recoveryError porque ese se borra
-  // solo a los pocos segundos, y este tiene que quedarse hasta el siguiente intento.
-  const [errorSocial, setErrorSocial] = useState("");
   // Las fijas más las que ha añadido el admin. Solo se leen al abrir el alta: el
   // login no las necesita.
   const otrasEmpresas = useOtrasEmpresas(isRegistering);
 
   const handleAuth = async (e) => {
     e.preventDefault();
-    setErrorSocial("");
     const formData = new FormData(e.target);
     const emailInput = formData.get('email')?.trim().toLowerCase();
     const pass = formData.get('password');
@@ -106,8 +101,7 @@ export default function AuthView({ onClose, registroInicial = false }) {
            return;
         }
 
-        // Empresa, rango y tienda: lo mismo que pide CompletarAlta a quien entra
-        // con Google o Apple (ver utils/perfilAlta.js).
+        // Empresa, rango y tienda (ver utils/perfilAlta.js).
         const alta = perfilDesdeFormulario(formData, { email: emailInput, otrasEmpresas });
         if (alta.error) {
           setRecoveryError(alta.error);
@@ -166,12 +160,6 @@ export default function AuthView({ onClose, registroInicial = false }) {
 
         <form onSubmit={handleAuth} className="p-4 flex flex-col overflow-hidden relative z-0">
           <div className="space-y-3 overflow-y-auto pr-1 scrollbar-hide flex-1 pb-2">
-            {/* Arriba del todo y en los dos modos: con Google o Apple da igual
-                entrar que crear cuenta (si es nueva, luego se le pide la empresa). */}
-            <BotonesSociales ocupado={isLoading} onOcupado={setIsLoading} onError={setErrorSocial} />
-            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-slate-400" aria-hidden="true">
-              <span className="flex-1 h-px bg-slate-200" />o con tu correo<span className="flex-1 h-px bg-slate-200" />
-            </div>
             {isRegistering && ALLOW_REGISTRATION ? (
               <>
                 <InputGroup label="Nombre Apellidos" name="fullName" small icon={<User size={14}/>} />
@@ -194,8 +182,8 @@ export default function AuthView({ onClose, registroInicial = false }) {
             {/* Fuera de la zona que se desplaza y en los dos modos: antes solo se
                 pintaba al ENTRAR, y los errores del registro ("las contraseñas no
                 coinciden", "este correo ya está registrado"…) no los veía nadie. */}
-            {(errorSocial || recoveryError) && (
-              <div role="alert" className="text-xs text-rose-500 font-bold text-center bg-rose-50 p-3 rounded-lg">{errorSocial || recoveryError}</div>
+            {recoveryError && (
+              <div role="alert" className="text-xs text-rose-500 font-bold text-center bg-rose-50 p-3 rounded-lg">{recoveryError}</div>
             )}
             <button type="submit" disabled={isLoading} className="btn3d sheen w-full text-white font-black py-3 rounded-2xl uppercase text-sm" style={{ background: 'linear-gradient(180deg,#3ec0c4,#16a2b3)', boxShadow: '0 8px 18px rgba(22,162,179,0.4), inset 0 1.5px 1px rgba(255,255,255,0.45)' }}>
               {isLoading ? 'CONECTANDO...' : (isRegistering && ALLOW_REGISTRATION ? 'CREAR CUENTA' : 'ENTRAR')}
@@ -204,7 +192,7 @@ export default function AuthView({ onClose, registroInicial = false }) {
             {ALLOW_REGISTRATION && (
               <button 
                 type="button" 
-                onClick={() => { setIsRegistering(!isRegistering); setRecoveryError(""); setErrorSocial(""); }} 
+                onClick={() => { setIsRegistering(!isRegistering); setRecoveryError(""); }} 
                 className={`w-full text-center text-xs font-black py-2.5 rounded-xl uppercase transition-all mt-2 active:scale-95 tracking-wider ${
                   isRegistering 
                     ? 'text-slate-500 bg-slate-100 hover:bg-slate-200' 

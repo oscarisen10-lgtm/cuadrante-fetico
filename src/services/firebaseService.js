@@ -1,6 +1,5 @@
 import { auth, db, functions } from '../firebase';
 import { httpsCallable } from "firebase/functions";
-import { esCuentaSocial, revocarAccesoApple } from './socialLogin';
 import {
   onAuthStateChanged, signOut, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, sendPasswordResetEmail
@@ -216,11 +215,9 @@ export const registerUser = async (email, password, profileData) => {
 };
 
 /**
- * Crea el documento users/{uid} de una cuenta nueva con el perfil del formulario de
- * alta. Lo usan el registro con correo y el "completa tu alta" de quien entra por
- * primera vez con Google o Apple (CompletarAlta).
+ * Crea el documento users/{uid} de una cuenta nueva con el perfil del formulario de alta.
  */
-export const crearDocUsuario = async (uid, profileData) => {
+const crearDocUsuario = async (uid, profileData) => {
   // Quien trabaja fuera de ANGED no tiene delegado de FETICO que le active la
   // cuenta: se quedaría en "pendiente" para siempre viendo solo las noticias.
   // Por eso nace ACTIVA. No es afiliación: solo desbloquea SU propio calendario,
@@ -253,18 +250,11 @@ export const crearDocUsuario = async (uid, profileData) => {
 // que acaba de pedir que se le borre todo (auditoría 25-oct-2026, H-17).
 let cuentaEnBorrado = false;
 
-/** ¿Se está borrando la cuenta ahora mismo? (useAuth: no pedir "completa tu alta"). */
-export const estaBorrandoCuenta = () => cuentaEnBorrado;
-
 // Crea el documento users/{uid} si no existe (auto-reparación de "huérfanos":
 // cuentas de Auth sin documento en Firestore). Se usa al entrar con correo y al
 // arrancar la sesión desde useAuth. Si el doc ya existe, no hace nada.
-//
-// NO con Google o Apple: esas cuentas nacen al pulsar el botón, sin formulario, y
-// rellenarles un perfil inventado (Supercor, "Centro sin definir") es justo lo que
-// pasaba en julio. Para ellas useAuth enseña el "completa tu alta" (CompletarAlta).
 export const ensureUserDoc = async (user) => {
-  if (cuentaEnBorrado || esCuentaSocial(user)) return;
+  if (cuentaEnBorrado) return;
   const userDocRef = doc(db, "users", user.uid);
   const userDoc = await getDoc(userDocRef);
   if (!userDoc.exists()) {
@@ -322,9 +312,6 @@ export const deleteUserAccount = async () => {
   // historial no siempre cabe en menos. Cortar aquí a los 20 s le enseñaría al
   // usuario un error mientras el borrado sigue corriendo y termina bien — peor que
   // no poner tope, porque le haría reintentar algo que ya está hecho.
-  // Cuenta de Apple: antes de nada, revocar el acceso (pide confirmar con Apple).
-  // Si la persona cancela esa ventana, lanza y el borrado NO empieza.
-  await revocarAccesoApple();
   const fn = httpsCallable(functions, 'deleteMyAccount');
   cuentaEnBorrado = true; // ver ensureUserDoc: que no recree el perfil a medio borrar
   try {

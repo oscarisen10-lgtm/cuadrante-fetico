@@ -61,19 +61,5 @@
 	<string>Para hacer la foto del cartel de una noticia que vas a publicar.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Para elegir la foto del cartel de una noticia que vas a publicar.</string>
-	<!-- Entrar con Google: Google devuelve el control a la app por este esquema, que
-	     es el REVERSED_CLIENT_ID de GoogleService-Info.plist. Si se regenera ese
-	     archivo con otro cliente de iOS, hay que cambiarlo aquí también. -->
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleURLName</key>
-			<string>google-signin</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>com.googleusercontent.apps.484679385374-h0buc4tfche07r9hjeot277fcvi3tnit</string>
-			</array>
-		</dict>
-	</array>
 </dict>
 </plist>

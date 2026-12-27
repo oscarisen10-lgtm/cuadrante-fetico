@@ -11,10 +11,8 @@ import {
   migrateShiftsToMonths,
   logoutUser,
   ensureUserDoc,
-  estaBorrandoCuenta,
   recordAppOpen
 } from '../services/firebaseService';
-import { esCuentaSocial } from '../services/socialLogin';
 import { toast } from '../services/toastBus';
 import { mesInicioVentana } from '../utils/periodos';
 
@@ -49,12 +47,6 @@ const shallowEqualUser = (a, b) => {
 export const useAuth = () => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-
-  // Ha entrado con Google o Apple por primera vez y aún no tiene perfil: falta
-  // decir su empresa, rango y tienda (App enseña CompletarAlta). Mientras tanto
-  // `user` sigue a null y la app funciona como sin cuenta por debajo.
-  // { uid, email, nombre } o null.
-  const [altaPendiente, setAltaPendiente] = useState(null);
 
   // ¿Ha llegado ya la primera tanda de turnos de la nube? Hace falta para pasar a la
   // cuenta lo apuntado sin cuenta en este móvil sin pisar ni duplicar ningún día:
@@ -137,7 +129,6 @@ export const useAuth = () => {
           // persistente de iOS (ver firebase.js).
           markFirestoreAlive();
           if (docSnap.exists()) {
-            setAltaPendiente(null);
             const data = docSnap.data();
             // Analítica (admin): plataforma + versión, y/o sello de actividad, cada uno
             // SOLO si hace falta respecto a lo guardado — y las dos en la MISMA escritura
@@ -189,17 +180,6 @@ export const useAuth = () => {
             setWorkTimeAccumulated(data.workTimeAccumulated || 0);
             setIsBreakActive(data.isBreakActive || false);
             setBreakStartTime(data.breakStartTime || null);
-          } else if (esCuentaSocial(firebaseUser)) {
-            // Google/Apple sin perfil: se le pregunta (CompletarAlta), no se le
-            // inventa uno. Al guardarlo, este mismo onSnapshot vuelve con exists().
-            // Mientras se borra su cuenta, el doc desaparece antes que la sesión:
-            // ahí no hay que preguntarle nada.
-            setUser(null);
-            setAltaPendiente(estaBorrandoCuenta() ? null : {
-              uid: firebaseUser.uid,
-              email: firebaseUser.email || '',
-              nombre: firebaseUser.displayName || '',
-            });
           } else {
              console.warn("User doc doesn't exist for authenticated user — auto-reparando en Firestore");
              // Auto-reparación de "huérfano": el usuario está autenticado pero no tiene
@@ -251,7 +231,6 @@ export const useAuth = () => {
         if (unsubUserDoc) { unsubUserDoc(); unsubUserDoc = null; }
         if (unsubShifts) { unsubShifts(); unsubShifts = null; }
         setUser(null);
-        setAltaPendiente(null);
         setShifts([]);
         setShiftsLoaded(false);
         setLoading(false);
@@ -327,7 +306,7 @@ export const useAuth = () => {
 
   return {
     user, loading, logoutUser, saveToCloud, applyProfileLocally,
-    shiftsLoaded, altaPendiente,
+    shiftsLoaded,
     settings, shifts, activeShift, workTimeAccumulated, isBreakActive, breakStartTime
   };
 };
