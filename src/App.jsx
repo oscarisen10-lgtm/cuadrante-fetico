@@ -28,6 +28,7 @@ const SettingsView = lazy(() => import('./components/SettingsView').then(m => ({
 // Entrar o crear cuenta ya no es la puerta de la app: se abre encima, desde Ajustes
 // o desde la cabecera, solo para quien quiere tener cuenta.
 const AuthView = lazy(() => import('./components/AuthView'));
+const CompletarAlta = lazy(() => import('./components/CompletarAlta'));
 const SuscripcionView = lazy(() => import('./components/SuscripcionView'));
 // Modo admin: solo lo descarga quien tiene la marca de admin.
 const AdminUsuariosView = lazy(() => import('./components/admin/AdminUsuariosView').then(m => ({ default: m.AdminUsuariosView })));
@@ -109,7 +110,7 @@ function AppContent({ user, datos, authHook, invitado }) {
     saveToCloud, applyProfileLocally,
     settings, shifts, activeShift, workTimeAccumulated, isBreakActive, breakStartTime
   } = datos;
-  const { logoutUser } = authHook;
+  const { logoutUser, altaPendiente } = authHook;
 
   const modoAdmin = esAdmin && settings?.adminMode !== false;
   const { showBreakFinishedMsg, setShowBreakFinishedMsg, stopAlarm } = useTimer(activeShift, isBreakActive, workTimeAccumulated, breakStartTime, settings);
@@ -120,8 +121,9 @@ function AppContent({ user, datos, authHook, invitado }) {
   // Pantalla de cuenta abierta encima de la app: null, 'entrar' o 'registro'.
   const [pantallaCuenta, setPantallaCuenta] = useState(null);
   const [verPlanes, setVerPlanes] = useState(false);
-  // Al entrar en la cuenta se cierra sola: ya no hay nada que hacer en ella.
-  useEffect(() => { if (!esInvitado) setPantallaCuenta(null); }, [esInvitado]);
+  // Al entrar en la cuenta se cierra sola: ya no hay nada que hacer en ella. También
+  // si ha entrado con Google/Apple por primera vez: lo siguiente es CompletarAlta.
+  useEffect(() => { if (!esInvitado || altaPendiente) setPantallaCuenta(null); }, [esInvitado, altaPendiente]);
 
   // ── Tutorial ──
   // Cada pantalla explica lo suyo la primera vez que se abre; el botón de Ajustes
@@ -169,7 +171,7 @@ function AppContent({ user, datos, authHook, invitado }) {
   // ── Planes (27-dic-2026) ──
   // Se enseñan solos UNA vez por cuenta, cuando no hay otra pregunta en pantalla. La
   // espera deja ver la app antes y da tiempo a que llegue la marca de admin.
-  const ofrecerPlanes = !esInvitado && authHook.shiftsLoaded && diasSinCuenta.length === 0
+  const ofrecerPlanes = !esInvitado && !altaPendiente && authHook.shiftsLoaded && diasSinCuenta.length === 0
     && hayQueOfrecer({ interesVisto: user.interesVisto, esAdmin });
   useEffect(() => {
     if (!ofrecerPlanes) return undefined;
@@ -324,6 +326,13 @@ function AppContent({ user, datos, authHook, invitado }) {
           <AuthView registroInicial={pantallaCuenta === 'registro'} onClose={() => setPantallaCuenta(null)} />
         </Suspense>
       )}
+      {/* Primera vez con Google o Apple: falta su empresa. `key` = una pantalla
+          nueva por cuenta (si sale y entra con otra, no hereda lo escrito). */}
+      {altaPendiente && (
+        <Suspense fallback={null}>
+          <CompletarAlta key={altaPendiente.uid} pendiente={altaPendiente} onSalir={() => logoutUser()} />
+        </Suspense>
+      )}
       {verPlanes && !esInvitado && (
         <Suspense fallback={null}>
           <SuscripcionView uid={user.uid} respuesta={user.interesPlan} soloVer={esAdmin} onClose={() => setVerPlanes(false)} />
@@ -331,7 +340,7 @@ function AppContent({ user, datos, authHook, invitado }) {
       )}
       {/* fallback={null}: el bocadillo aparece cuando esté listo, sin un "Cargando…"
           a pantalla completa por delante de la app recién pintada. */}
-      {tip && !pantallaCuenta && !verPlanes && (
+      {tip && !pantallaCuenta && !altaPendiente && !verPlanes && (
         <Suspense fallback={null}>
           {/* key: al cambiar de aviso se monta uno nuevo, así el recorrido por
               partes (Agenda) siempre empieza por su primer paso. */}

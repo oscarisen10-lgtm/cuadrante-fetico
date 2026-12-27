@@ -160,9 +160,14 @@ workflows:
         IOS_BUNDLE_ID: "com.cuadrantefetico.app"
       # Node FIJO, igual que en firebase-workflow (ver allí el porqué).
       node: 22.20.0
-      # Xcode sigue en `latest` porque Apple exige compilar con el SDK reciente. Para
-      # fijarlo, poner aquí la versión exacta que salga en el log del último build bueno.
-      xcode: latest
+      # Xcode FIJO (27-dic-2026). Con `latest`, Codemagic pasó solo a Xcode 27.2 el
+      # 29-nov-2026, y los builds 203 y 204 se cerraban al abrir: con el SDK de iOS 27
+      # Apple exige arrancar por escenas (UIScene, TN3187) y este proyecto aún usa solo
+      # AppDelegate. 26.6 es la versión con la que se compiló la 3.14, que sí abre.
+      # NO subirla a 27 sin añadir antes SceneDelegate.swift y UIApplicationSceneManifest
+      # (están en la plantilla de @capacitor/cli) y probarlo en un iPhone. Habrá que
+      # hacerlo cuando Apple exija el SDK 27 para subir apps.
+      xcode: 26.6
       cocoapods: default
       ios_signing:
         distribution_type: app_store
@@ -243,7 +248,7 @@ workflows:
           # Build number interno (incrementa en cada subida a App Store Connect)
           # Un número de build no se puede reutilizar en App Store Connect: súbelo SIEMPRE
           # en uno respecto al último que llegó a subirse (aunque fallara después).
-          NEW_BUILD=204
+          NEW_BUILD=205
           echo "Build number -> $NEW_BUILD"
           cd ios/App
           agvtool new-version -all "$NEW_BUILD"

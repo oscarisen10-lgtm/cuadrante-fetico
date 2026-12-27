@@ -10,8 +10,7 @@
 // Una sola vez por móvil. Si falla (sin conexión), se reintenta en la próxima apertura.
 // Los recordatorios de la Agenda no dependen de esto: son notificaciones locales.
 //
-// Por ahora SOLO en Android: la primera 3.15.0 (build 203) no abría en el iPhone y,
-// mientras no se sepa la causa segura, ahí no se añade nada nativo nuevo al arranque.
+// Por ahora SOLO en Android: en el iPhone no está probado.
 import { Capacitor } from '@capacitor/core';
 
 const CLAVE = 'bajaNoticiasHecha';

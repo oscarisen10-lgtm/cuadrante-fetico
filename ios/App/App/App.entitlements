@@ -13,5 +13,12 @@
 	-->
 	<key>aps-environment</key>
 	<string>production</string>
+	<!-- Iniciar sesión con Apple (desde el 15-dic-2026). La capacidad también tiene
+	     que estar activada en el App ID de developer.apple.com, o el perfil de firma
+	     no la incluye y el build falla al firmar. -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
 </dict>
 </plist>

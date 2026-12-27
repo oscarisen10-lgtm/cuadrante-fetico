@@ -4,6 +4,7 @@ import { COMPANY_RULES, hasKnownConvenio, CUSTOM_TARGET_FIELDS, OTHER_COMPANY, i
 import { useOtrasEmpresas } from '../hooks/useOtrasEmpresas';
 import { storesForCompany, formatStoreName } from '../constants/stores';
 import { deleteUserAccount, cambiarMiTienda } from '../services/firebaseService';
+import { esCancelacion } from '../services/socialLogin';
 import { toast } from '../services/toastBus';
 import { setHapticsEnabled, isHapticsEnabled, hapticLight } from '../utils/haptics';
 import { compartirPorWhatsApp, copiarEnlace } from '../services/compartir';
@@ -24,7 +25,10 @@ export const SettingsView = React.memo(function SettingsView({ user, settings, s
       await deleteUserAccount();
       // Auth state will automatically redirect to login
     } catch (error) {
-      toast('Error al eliminar la cuenta: ' + error.message, 'error');
+      // Cuenta de Apple y ha cerrado la ventana de Apple: no se ha borrado nada.
+      toast(esCancelacion(error)
+        ? 'No se ha borrado nada: hace falta confirmar con Apple para eliminar la cuenta.'
+        : 'Error al eliminar la cuenta: ' + error.message, 'error');
       setIsDeleting(false);
       setShowDeleteModal(false);
     }

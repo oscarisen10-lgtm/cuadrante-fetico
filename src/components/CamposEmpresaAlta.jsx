@@ -5,8 +5,9 @@ import { COMPANY_RULES, OTHER_COMPANY, isKnownCompany } from '../constants/confi
 import { storesForCompany, formatStoreName } from '../constants/stores';
 
 /**
- * Empresa, rango, tienda y fecha de alta de una cuenta nueva. Lo usa el registro
- * (AuthView). Los valores se leen con FormData del <form> que lo contiene
+ * Empresa, rango, tienda y fecha de alta de una cuenta nueva. Lo usan el registro
+ * con correo (AuthView) y el "completa tu alta" tras entrar con Google o Apple
+ * (CompletarAlta). Los valores se leen con FormData del <form> que lo contiene
  * (nombres company, rank, store, companyName, fechaAlta) y los interpreta
  * perfilDesdeFormulario (utils/perfilAlta.js).
  *

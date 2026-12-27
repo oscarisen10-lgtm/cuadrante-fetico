@@ -1,4 +1,7 @@
-// Perfil de una cuenta nueva a partir del formulario de alta (AuthView).
+// Perfil de una cuenta nueva a partir del formulario de alta. Lo comparten el
+// registro con correo (AuthView) y el "completa tu alta" de quien entra por
+// primera vez con Google o Apple (CompletarAlta): las dos pantallas piden lo mismo
+// —empresa, rango, tienda, fecha de alta— y tienen que guardarlo igual.
 import { OTHER_COMPANY, isKnownCompany, buscarEnLista, limpiarNombreEmpresa } from '../constants/config';
 
 /**
