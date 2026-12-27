@@ -401,6 +401,15 @@ service cloud.firestore {
     // (La Arena/Competición y sus rankings `leaderboards` se eliminaron del
     // proyecto el 17-jul-2026; la colección se purgó y la regla se retiró.)
 
+    // Lista de empresas que añade el admin (decisión de Óscar, 15-dic-2026): las
+    // que la gente escribe a mano en "Otra empresa" y él da por buenas. La lee
+    // CUALQUIERA, también sin sesión, porque sale en el desplegable del alta. Es
+    // un único documento (config/empresas) y solo lo escribe el admin.
+    match /config/empresas {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Por defecto, denegar todo lo demás (el admin conserva acceso de soporte).
     match /{document=**} {
       allow read, write: if isAdmin();

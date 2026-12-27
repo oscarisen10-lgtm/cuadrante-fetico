@@ -190,33 +190,71 @@ export const storesForCompany = (company) => {
   return STORES;
 };
 
-// Fiestas laborales de ámbito local. Fechas en formato MM-DD referidas al año en
-// curso (2026, BOCM 12-dic-2025). OJO: las de base religiosa se mueven con la
-// Semana Santa, así que hay que revisarlas cada año (p. ej. Lunes de Pascua,
-// Ascensión, Corpus).
+// Fiestas laborales de ámbito local, POR AÑO y municipio (fechas MM-DD). Salen de la
+// resolución anual de fiestas locales del BOCM, que se publica en diciembre del año
+// anterior. OJO: cambian cada año (las de base religiosa se mueven con la Semana
+// Santa: Lunes de Pascua, Ascensión, Corpus…), así que NO se copian de un año a otro.
+// Un municipio sin entrada para un año no pinta festivos locales ese año: mejor
+// ninguno que uno equivocado (el calendario avisa de que faltan).
 export const MUNICIPAL_HOLIDAYS = {
-  "Alcalá de Henares": { "08-06": "Santos Niños", "10-09": "Fiesta local" }, // ECI Alcalá de Henares (fijas)
-  "Alcobendas": { "01-24": "Ntra. Sra. de la Paz", "05-15": "San Isidro" },
-  "Alcorcón": { "04-06": "Lunes de Pascua", "09-08": "Fiesta local" }, // ECI San José de Valderas
-  "Arroyomolinos": { "06-04": "Corpus Christi", "06-05": "Fiesta local" }, // ECI Madrid Xanadú
-  "Boadilla del Monte": { "06-01": "San Babilés", "10-05": "Ntra. Sra. del Rosario" },
-  "Collado Villalba": { "06-12": "San Antonio de Padua", "07-24": "Santiago Apóstol" },
-  "Colmenar Viejo": { "08-31": "Virgen de los Remedios (I)", "09-01": "Virgen de los Remedios (II)" },
-  "Galapagar": { "05-15": "San Isidro", "09-14": "Stmo. Cristo de las Mercedes" },
-  "Getafe": { "05-14": "Ascensión", "05-25": "Lunes de Pentecostés" }, // ECI El Bercial
-  "Guadarrama": { "09-29": "San Miguel", "10-05": "San Francisco de Asís" },
-  "Las Rozas de Madrid": { "05-04": "Ntra. Sra. del Retamar", "09-29": "San Miguel Arcángel" },
-  "Madrid": { "05-15": "San Isidro", "11-09": "Ntra. Sra. de la Almudena" },
-  "Majadahonda": { "09-14": "Stmo. Cristo de los Remedios", "11-25": "Santa Catalina" },
-  "Pinto": { "03-19": "San José", "05-15": "San Isidro" },
-  "Pozuelo de Alarcón": { "07-16": "Virgen del Carmen", "09-07": "Ntra. Sra. de la Consolación" },
-  "Rivas-Vaciamadrid": { "05-14": "Fiestas Locales", "05-15": "San Isidro" },
-  "San Sebastián de los Reyes": { "01-20": "San Sebastián", "08-28": "Stmo. Cristo de los Remedios" },
-  "Torrelodones": { "07-16": "Virgen del Carmen", "08-14": "Asunción de la Virgen (Local)" },
-  "Tres Cantos": { "03-21": "Aniversario de la Ciudad", "06-24": "San Juan" },
-  "Villanueva de la Cañada": { "05-15": "San Isidro", "07-24": "San Ignacio de Loyola" },
-  "Villaviciosa de Odón": { "01-20": "San Sebastián", "09-21": "Stmo. Cristo del Milagro" }
+  // BOCM núm. 296, de 12-dic-2025 (verificado municipio a municipio el 31-ago-2026).
+  2026: {
+    "Alcalá de Henares": { "08-06": "Santos Niños", "10-09": "Fiesta local" }, // ECI Alcalá de Henares (fijas)
+    "Alcobendas": { "01-24": "Ntra. Sra. de la Paz", "05-15": "San Isidro" },
+    "Alcorcón": { "04-06": "Lunes de Pascua", "09-08": "Fiesta local" }, // ECI San José de Valderas
+    "Arroyomolinos": { "06-04": "Corpus Christi", "06-05": "Fiesta local" }, // ECI Madrid Xanadú
+    "Boadilla del Monte": { "06-01": "San Babilés", "10-05": "Ntra. Sra. del Rosario" },
+    "Collado Villalba": { "06-12": "San Antonio de Padua", "07-24": "Santiago Apóstol" },
+    "Colmenar Viejo": { "08-31": "Virgen de los Remedios (I)", "09-01": "Virgen de los Remedios (II)" },
+    "Galapagar": { "05-15": "San Isidro", "09-14": "Stmo. Cristo de las Mercedes" },
+    "Getafe": { "05-14": "Ascensión", "05-25": "Lunes de Pentecostés" }, // ECI El Bercial
+    "Guadarrama": { "09-29": "San Miguel", "10-05": "San Francisco de Asís" },
+    "Las Rozas de Madrid": { "05-04": "Ntra. Sra. del Retamar", "09-29": "San Miguel Arcángel" },
+    "Madrid": { "05-15": "San Isidro", "11-09": "Ntra. Sra. de la Almudena" },
+    "Majadahonda": { "09-14": "Stmo. Cristo de los Remedios", "11-25": "Santa Catalina" },
+    "Pinto": { "03-19": "San José", "05-15": "San Isidro" },
+    "Pozuelo de Alarcón": { "07-16": "Virgen del Carmen", "09-07": "Ntra. Sra. de la Consolación" },
+    "Rivas-Vaciamadrid": { "05-14": "Fiestas Locales", "05-15": "San Isidro" },
+    "San Sebastián de los Reyes": { "01-20": "San Sebastián", "08-28": "Stmo. Cristo de los Remedios" },
+    "Torrelodones": { "07-16": "Virgen del Carmen", "08-14": "Asunción de la Virgen (Local)" },
+    "Tres Cantos": { "03-21": "Aniversario de la Ciudad", "06-24": "San Juan" },
+    "Villanueva de la Cañada": { "05-15": "San Isidro", "07-24": "San Ignacio de Loyola" },
+    "Villaviciosa de Odón": { "01-20": "San Sebastián", "09-21": "Stmo. Cristo del Milagro" }
+  },
+  // Resolución de 2-dic-2026 de la Dirección General de Trabajo, BOCM núm. 299, de
+  // 14-dic-2026 (BOCM-20261214-29), copiada municipio a municipio el 15-dic-2026.
+  // El BOCM solo da FECHAS: el nombre se deja el de 2026 si la fecha es la misma, se
+  // pone el de la fiesta móvil si cuadra con la Pascua de 2027 (28 de marzo: Lunes de
+  // Pascua 29-mar, Ascensión 6-may, Lunes de Pentecostés 17-may, Corpus 27-may) y, si
+  // no, "Fiesta local": mejor genérico que un nombre inventado.
+  2027: {
+    "Alcalá de Henares": { "08-06": "Santos Niños", "10-09": "Fiesta local" },
+    "Alcobendas": { "01-25": "Fiesta local", "05-15": "San Isidro" },
+    "Alcorcón": { "03-29": "Lunes de Pascua", "09-08": "Fiesta local" },
+    "Arroyomolinos": { "05-27": "Corpus Christi", "05-28": "Fiesta local" },
+    "Boadilla del Monte": { "05-17": "Fiesta local", "10-04": "Fiesta local" },
+    "Collado Villalba": { "06-11": "Fiesta local", "07-23": "Fiesta local" },
+    "Colmenar Viejo": { "08-30": "Fiesta local", "08-31": "Fiesta local" },
+    "Galapagar": { "09-13": "Fiesta local", "09-14": "Stmo. Cristo de las Mercedes" },
+    "Getafe": { "05-06": "Ascensión", "05-17": "Lunes de Pentecostés" },
+    "Guadarrama": { "09-29": "San Miguel", "10-04": "San Francisco de Asís" },
+    "Las Rozas de Madrid": { "05-03": "Fiesta local", "09-29": "San Miguel Arcángel" },
+    "Madrid": { "05-15": "San Isidro", "11-09": "Ntra. Sra. de la Almudena" },
+    "Majadahonda": { "09-14": "Stmo. Cristo de los Remedios", "11-25": "Santa Catalina" },
+    "Pinto": { "05-15": "San Isidro", "12-20": "Fiesta local" },
+    "Pozuelo de Alarcón": { "07-16": "Virgen del Carmen", "09-06": "Fiesta local" },
+    "Rivas-Vaciamadrid": { "05-13": "Fiesta local", "05-14": "Fiesta local" },
+    "San Sebastián de los Reyes": { "01-20": "San Sebastián", "08-28": "Stmo. Cristo de los Remedios" },
+    "Torrelodones": { "07-16": "Virgen del Carmen", "08-13": "Fiesta local" },
+    "Tres Cantos": { "03-22": "Fiesta local", "06-24": "San Juan" },
+    "Villanueva de la Cañada": { "05-14": "Fiesta local", "07-23": "Fiesta local" },
+    "Villaviciosa de Odón": { "01-20": "San Sebastián", "09-20": "Fiesta local" }
+  }
 };
+
+// Festivos locales de un municipio ese año, o null si no hay (o aún no se han cargado).
+export const getFestivosLocales = (city, anio) =>
+  (city && MUNICIPAL_HOLIDAYS[anio]?.[city]) || null;
 
 // Municipio del usuario, del que salen sus festivos locales. Se hereda de la
 // tienda. Quien trabaja fuera de ANGED no tiene tienda en esta lista, así que se

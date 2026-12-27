@@ -24,8 +24,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           'firebase-core': ['firebase/app', 'firebase/auth'],
-          'firebase-db': ['firebase/firestore', 'firebase/storage'],
-          'firebase-msg': ['firebase/messaging'],
+          'firebase-db': ['firebase/firestore'],
           'vendor': ['react', 'react-dom'],
           'icons': ['lucide-react'],
         }

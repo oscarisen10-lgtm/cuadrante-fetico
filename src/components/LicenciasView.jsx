@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { FileText, ChevronDown, ChevronUp, Info, Users, Clock, ClipboardCheck } from 'lucide-react';
-import { LICENCIAS_CATEGORIES, LICENCIAS_ET_CATEGORIES, LICENCIAS_ET_NOTA, GRADOS_CONSANGUINIDAD } from '../constants/licenciasData';
+import { FileText, ChevronDown, ChevronUp, Info, Users, Clock, ClipboardCheck, Scale } from 'lucide-react';
+import { LICENCIAS_CATEGORIES, LICENCIAS_ET_CATEGORIES, LICENCIAS_ET_NOTA, LICENCIAS_ANGED_NOTA, GRADOS_CONSANGUINIDAD } from '../constants/licenciasData';
 import { ActivationGateModal } from './LockedView';
 import { hasKnownConvenio } from '../constants/config';
 import { useActivationGate } from '../hooks/useActivationGate';
@@ -9,12 +9,12 @@ import { useActivationGate } from '../hooks/useActivationGate';
 // degradado vertical + sombra proyectada + brillo interior arriba. Al desplegarse,
 // el botón se hunde: fuera la sombra exterior, dentro una sombra que da profundidad.
 const BOTON_RELIEVE = {
-  background: 'linear-gradient(180deg,#34d399,#059669 58%,#047857)',
-  boxShadow: '0 8px 18px rgba(5,150,105,0.4), inset 0 1.5px 1px rgba(255,255,255,0.45)',
+  background: 'linear-gradient(180deg,#3ec0c4,#16a2b3 58%,#0e7f8f)',
+  boxShadow: '0 8px 18px rgba(22,162,179,0.4), inset 0 1.5px 1px rgba(255,255,255,0.45)',
 };
 const BOTON_HUNDIDO = {
-  background: 'linear-gradient(180deg,#047857,#065f46)',
-  boxShadow: '0 2px 5px rgba(4,120,87,0.28), inset 0 3px 7px rgba(0,0,0,0.32)',
+  background: 'linear-gradient(180deg,#0e7f8f,#0a6573)',
+  boxShadow: '0 2px 5px rgba(14,127,143,0.28), inset 0 3px 7px rgba(0,0,0,0.32)',
 };
 // El de grados en reposo es claro, no verde, pero con el mismo volumen.
 const BOTON_CLARO_RELIEVE = {
@@ -29,7 +29,7 @@ const PANEL_CLARO = {
   border: '1px solid rgba(15,23,42,0.05)',
 };
 
-export const LicenciasView = React.memo(function LicenciasView({ user, permissionState, requestTokenManually, isActive = true }) {
+export const LicenciasView = React.memo(function LicenciasView({ user, isActive = true }) {
   // Quien trabaja en ANGED ve los permisos de SU convenio. Del resto no conocemos
   // el convenio, así que se les enseña el mínimo legal del Estatuto: les aplica
   // seguro, y su convenio solo puede mejorarlo (lo advierte LICENCIAS_ET_NOTA).
@@ -55,34 +55,8 @@ export const LicenciasView = React.memo(function LicenciasView({ user, permissio
     setExpandedLicencia(expandedLicencia === id ? null : id);
   };
 
-  const hasNotifications = permissionState === 'granted';
-
   return (
     <div className="relative min-h-[500px] flex flex-col">
-      {!hasNotifications && (
-        <div className="bg-amber-500/10 border border-amber-500/20 rounded-3xl p-4 flex items-center gap-3.5 shadow-sm animate-in slide-in-from-top-3 mb-2">
-          <div className="w-9 h-9 bg-amber-500/15 rounded-2xl flex items-center justify-center shrink-0 border border-amber-500/25">
-             <span className="text-xl animate-bounce">🔔</span>
-          </div>
-          <div className="flex-1 min-w-0">
-             <h4 className="text-[10px] font-black text-amber-800 uppercase tracking-widest leading-none mb-1">¡Activar Notificaciones!</h4>
-             <p className="text-[9px] text-slate-500 font-bold uppercase tracking-tight leading-tight">
-               {permissionState === 'denied'
-                 ? "Permiso bloqueado. Actívalo en los Ajustes del móvil."
-                 : "Es obligatorio para recibir avisos de tus licencias."
-               }
-             </p>
-          </div>
-          {permissionState === 'denied' ? (
-             <span className="text-[9px] bg-slate-100 text-slate-500 px-2.5 py-1.5 rounded-lg font-black uppercase shrink-0">Bloqueado</span>
-          ) : (
-             <button onClick={requestTokenManually} className="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-xl text-[9px] font-black uppercase shadow-md shadow-amber-500/10 active:scale-95 transition-all shrink-0">
-                Permitir
-             </button>
-          )}
-        </div>
-      )}
-      
       {/* Control de tamaño de letra de este apartado (se guarda en el dispositivo).
           data-tour: punto que ilumina el tutorial (ver constants/screenTips). */}
       <div data-tour="lic-fuente" className="flex items-center justify-between gap-2 mb-3">
@@ -90,7 +64,7 @@ export const LicenciasView = React.memo(function LicenciasView({ user, permissio
         <div className="flex items-center gap-2 shrink-0">
           <button onClick={() => changeScale(-0.1)} disabled={fontScale <= 0.8} aria-label="Reducir tamaño de letra" className="w-9 h-9 rounded-xl bg-white border border-slate-200 shadow-sm text-slate-600 font-black text-xs flex items-center justify-center active:scale-90 transition disabled:opacity-30">A-</button>
           <span className="text-[10px] font-black text-slate-500 w-10 text-center tabular-nums">{Math.round(fontScale * 100)}%</span>
-          <button onClick={() => changeScale(0.1)} disabled={fontScale >= 1.5} aria-label="Agrandar tamaño de letra" className="w-9 h-9 rounded-xl bg-emerald-600 text-white shadow-sm font-black text-base flex items-center justify-center active:scale-90 transition disabled:opacity-30">A+</button>
+          <button onClick={() => changeScale(0.1)} disabled={fontScale >= 1.5} aria-label="Agrandar tamaño de letra" className="w-9 h-9 rounded-xl bg-marca-600 text-white shadow-sm font-black text-base flex items-center justify-center active:scale-90 transition disabled:opacity-30">A+</button>
         </div>
       </div>
 
@@ -109,12 +83,12 @@ export const LicenciasView = React.memo(function LicenciasView({ user, permissio
               style={showGrados ? BOTON_HUNDIDO : BOTON_CLARO_RELIEVE}
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className={`shrink-0 w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${showGrados ? 'bg-white text-emerald-600 shadow-md' : 'bg-slate-100 text-slate-500'}`}>
+                <div className={`shrink-0 w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${showGrados ? 'bg-white text-marca-600 shadow-md' : 'bg-slate-100 text-slate-500'}`}>
                   <Users size={16} />
                 </div>
                 <span className={`text-[11px] font-black uppercase leading-snug tracking-tight text-left ${showGrados ? 'text-white' : 'text-slate-700'}`}>Guía de Grados de Parentesco</span>
               </div>
-              <div className={`p-1.5 rounded-lg border transition-all shrink-0 ${showGrados ? 'bg-white border-white text-emerald-600' : 'bg-slate-100 border-slate-200 text-slate-400'}`}>
+              <div className={`p-1.5 rounded-lg border transition-all shrink-0 ${showGrados ? 'bg-white border-white text-marca-600' : 'bg-slate-100 border-slate-200 text-slate-400'}`}>
                 {showGrados ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
               </div>
             </button>
@@ -129,7 +103,7 @@ export const LicenciasView = React.memo(function LicenciasView({ user, permissio
                   {GRADOS_CONSANGUINIDAD.map((g, idx) => (
                     <div key={idx} className="p-4 flex flex-col gap-2 hover:bg-slate-50/50 transition-colors">
                       <div className="flex items-center gap-2">
-                        <span className="bg-emerald-100 text-emerald-700 text-[9px] font-black px-2 py-0.5 rounded-full uppercase">{g.grado}</span>
+                        <span className="bg-marca-100 text-marca-700 text-[9px] font-black px-2 py-0.5 rounded-full uppercase">{g.grado}</span>
                       </div>
                       <div className="grid grid-cols-1 gap-2">
                         <div>
@@ -152,14 +126,14 @@ export const LicenciasView = React.memo(function LicenciasView({ user, permissio
             {/* Aviso permanente para quien ve el Estatuto: lo que hay debajo es el
                 suelo legal, no su convenio. Va aquí y no solo en el tutorial porque
                 el tutorial se ve una vez y esta pantalla se abre muchas más. */}
-            {!esANGED && (
-              <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 mb-6">
-                <p className="text-[10px] font-black text-amber-800 uppercase tracking-widest leading-none mb-2">
-                  Permisos del Estatuto de los Trabajadores
-                </p>
-                <p className="text-[10px] text-slate-600 font-bold leading-snug">{LICENCIAS_ET_NOTA}</p>
-              </div>
-            )}
+            {/* Y para quien ve su convenio de ANGED, que el Estatuto sigue siendo el
+                mínimo: hoy da más días en algunos permisos y trae otros nuevos. */}
+            <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 mb-6">
+              <p className="text-[10px] font-black text-amber-800 uppercase tracking-widest leading-none mb-2">
+                {esANGED ? 'El Estatuto es el mínimo' : 'Permisos del Estatuto de los Trabajadores'}
+              </p>
+              <p className="text-[10px] text-slate-600 font-bold leading-snug">{esANGED ? LICENCIAS_ANGED_NOTA : LICENCIAS_ET_NOTA}</p>
+            </div>
 
             {/* Categorías de Licencias */}
             <div className="space-y-8">
@@ -167,7 +141,7 @@ export const LicenciasView = React.memo(function LicenciasView({ user, permissio
                 <div key={cat.id} className="flex flex-col gap-4">
                   <div className="px-2">
                     <h3 className="text-[12px] font-black text-slate-800 uppercase italic tracking-wider flex items-center gap-2">
-                      <div className="w-1.5 h-4 bg-emerald-600 rounded-full"></div>
+                      <div className="w-1.5 h-4 bg-marca-600 rounded-full"></div>
                       {cat.title}
                     </h3>
                     {cat.subtitle && (
@@ -201,18 +175,18 @@ export const LicenciasView = React.memo(function LicenciasView({ user, permissio
                             onClick={() => toggleLicencia(itemId)}
                           >
                             <div className="flex items-center gap-3 min-w-0">
-                              <div className={`shrink-0 w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${isExpanded ? 'bg-white text-emerald-700 shadow-lg' : 'bg-emerald-700/50 text-emerald-100'}`}>
+                              <div className={`shrink-0 w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${isExpanded ? 'bg-white text-marca-700 shadow-lg' : 'bg-marca-700/50 text-marca-100'}`}>
                                 <FileText size={16} />
                               </div>
                               <h4 className="text-[11px] font-black text-white uppercase leading-snug tracking-tight">{lic.title}</h4>
                             </div>
-                            <div className={`p-1.5 rounded-lg border transition-all ${isExpanded ? 'bg-white border-white text-emerald-700 rotate-180' : 'bg-emerald-700/50 border-emerald-700/50 text-emerald-100'}`}>
+                            <div className={`p-1.5 rounded-lg border transition-all ${isExpanded ? 'bg-white border-white text-marca-700 rotate-180' : 'bg-marca-700/50 border-marca-700/50 text-marca-100'}`}>
                               <ChevronDown size={14} />
                             </div>
                           </div>
 
                           {isExpanded && (
-                            <div className="px-5 pb-6 pt-2 border-t border-emerald-100 animate-in slide-in-from-top-2">
+                            <div className="px-5 pb-6 pt-2 border-t border-marca-100 animate-in slide-in-from-top-2">
                               <div className="grid gap-4 mt-2">
                                 <div className="flex gap-3">
                                   <div className="bg-amber-50 p-2 rounded-xl text-amber-600 h-fit"><Clock size={14} /></div>
@@ -232,10 +206,20 @@ export const LicenciasView = React.memo(function LicenciasView({ user, permissio
 
                                 {lic.documentacion && (
                                   <div className="flex gap-3">
-                                    <div className="bg-emerald-50 p-2 rounded-xl text-emerald-600 h-fit"><ClipboardCheck size={14} /></div>
+                                    <div className="bg-marca-50 p-2 rounded-xl text-marca-600 h-fit"><ClipboardCheck size={14} /></div>
                                     <div>
-                                      <p className="text-[9px] font-black text-emerald-700 uppercase tracking-widest">Documentación Necesaria</p>
+                                      <p className="text-[9px] font-black text-marca-700 uppercase tracking-widest">Documentación Necesaria</p>
                                       <p className="text-[11px] text-slate-700 font-bold leading-tight mt-0.5">{lic.documentacion}</p>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {lic.aviso && (
+                                  <div className="flex gap-3 rounded-2xl bg-amber-50 border border-amber-200 p-3">
+                                    <div className="bg-white p-2 rounded-xl text-amber-600 h-fit"><Scale size={14} /></div>
+                                    <div>
+                                      <p className="text-[9px] font-black text-amber-800 uppercase tracking-widest">Convenio y Estatuto</p>
+                                      <p className="text-[11px] text-slate-700 font-bold leading-tight mt-0.5">{lic.aviso}</p>
                                     </div>
                                   </div>
                                 )}

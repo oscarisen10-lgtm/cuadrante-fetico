@@ -1,7 +1,88 @@
 import { useMemo } from 'react';
 import { getFormattedDate } from '../utils/dateUtils';
-import { resolveTargets, tieneFindeLargoDe4Dias, proporcionAnual, prorratearTargets } from '../constants/config';
+import { resolveTargets, tieneFindeLargoDe4Dias, proporcionAnual, prorratearTargets, jornadaDiariaDe } from '../constants/config';
 import { isHoliday } from '../utils/holidayUtils';
+
+/**
+ * Recuento día a día de una lista de turnos. Lo usan el Resumen anual del convenio
+ * (computeShiftStats) y el de cualquier periodo (contarPeriodo), para que año, mes y
+ * semana cuenten EXACTAMENTE igual. Traído de la app nueva el 15-dic-2026.
+ * @param {Array} dias  Turnos [{date:'YYYY-MM-DD', type, hours, isHA, turn}]
+ * @param {Object} user Perfil (para los festivos y la jornada diaria)
+ */
+export const contarDias = (dias, user) => {
+  let horasTotales = 0;
+  let contadorHA = 0;
+  let vacacionesCount = 0;
+  let domingosCount = 0;
+  let diasTrabajados = 0;
+  let diasLibres = 0;
+  // Por separado, para quien usa la app sin cuenta (decisión de Óscar, 15-dic-2026):
+  // domingos por un lado y festivos por otro (el convenio de ANGED los cuenta juntos,
+  // en domingosCount). Un festivo que cae en domingo cuenta en los dos: es las dos cosas.
+  let domingosTrabajados = 0;
+  let festivosTrabajados = 0;
+  // Saldo de horas (bolsa de horas), también sin cuenta: cada día trabajado se compara
+  // con su jornada diaria. Lo que pasa de ella son horas hechas DE MÁS; lo que falta,
+  // horas DEVUELTAS (el jefe le dice "hoy vete antes y estamos en paz"). El saldo es la
+  // resta: en positivo se las deben, en negativo las debe él. Va en minutos enteros
+  // para que 5h55 + 3h05 contra 4h30 den 0 justo, sin restos de coma flotante.
+  let minutosDeMas = 0;
+  let minutosDevueltos = 0;
+  const minutosJornada = Math.round(jornadaDiariaDe(user) * 60);
+
+  dias.forEach(s => {
+    // BAJA ('sick'): guarda la jornada que el cuadrante tenía PROGRAMADA, no la que
+    // se trabajó. En ANGED esa jornada cuenta igual para el cómputo anual aunque no
+    // se llegara a trabajar por estar de baja, así que suma exactamente como un día
+    // trabajado: horas, días, HA y domingo/festivo.
+    //
+    // Se exige `hours > 0` a propósito: las bajas ANTIGUAS (el tipo 'sick' existía en
+    // el modelo pero ninguna pantalla lo creaba) no llevan horas ni turno, y contarlas
+    // como día trabajado inventaría jornadas que nadie registró.
+    const bajaProgramada = s.type === 'sick' && s.turn !== 'rest' && (s.hours || 0) > 0;
+    // Y si lo programado era un día libre, la baja suma día libre.
+    const bajaEnDiaLibre = s.type === 'sick' && s.turn === 'rest';
+
+    if (s.type === 'work' || bajaProgramada) {
+      diasTrabajados += 1;
+      horasTotales += (s.hours || 0);
+      if (s.isHA) contadorHA += 1;
+      const [y, m, d] = s.date.split('-');
+      const dayOfWeek = new Date(y, m - 1, d).getDay();
+      const isHolidayDay = isHoliday(s.date, user);
+      if (dayOfWeek === 0 || isHolidayDay) domingosCount += 1;
+      if (dayOfWeek === 0) domingosTrabajados += 1;
+      if (isHolidayDay) festivosTrabajados += 1;
+      // Solo lo TRABAJADO: la baja guarda la jornada programada, no horas hechas.
+      if (s.type === 'work') {
+        const diferencia = Math.round((s.hours || 0) * 60) - minutosJornada;
+        if (diferencia > 0) minutosDeMas += diferencia;
+        else minutosDevueltos -= diferencia;
+      }
+    }
+    if (s.type === 'vacation') vacacionesCount += 1;
+    if (s.type === 'rest' || bajaEnDiaLibre) diasLibres += 1;
+  });
+
+  return {
+    horasTotales, contadorHA, vacacionesCount, domingosCount, diasTrabajados, diasLibres,
+    domingosTrabajados, festivosTrabajados,
+    horasDeMas: minutosDeMas / 60,
+    horasDevueltas: minutosDevueltos / 60,
+    saldoHoras: (minutosDeMas - minutosDevueltos) / 60,
+  };
+};
+
+/**
+ * Contadores de un periodo cualquiera (año, mes, semana…): los días entre `desde` y
+ * `hasta`, los dos incluidos, en formato 'YYYY-MM-DD'.
+ */
+export const contarPeriodo = (shifts, user, desde, hasta) =>
+  contarDias(
+    shifts.filter((s) => typeof s?.date === 'string' && s.date >= desde && s.date <= hasta),
+    user
+  );
 
 /**
  * Cálculo PURO de las estadísticas del convenio a partir de los turnos. Se extrae del
@@ -26,41 +107,12 @@ export const computeShiftStats = (shifts, shiftsMap, user, now = new Date()) => 
   const prefijoAnio = `${year}-`;
   const delAnio = shifts.filter((s) => typeof s?.date === 'string' && s.date.startsWith(prefijoAnio));
 
-  let horasTotalesDecimal = 0;
-  let contadorHA = 0;
-  let vacacionesCount = 0;
+  const {
+    horasTotales: horasTotalesDecimal, contadorHA, vacacionesCount, domingosCount, diasTrabajados, diasLibres,
+  } = contarDias(delAnio, user);
   let findesCalidad = 0;
   let findesCalidadCorto = 0;
   let findesCalidadLargo = 0;
-  let domingosCount = 0;
-  let diasTrabajados = 0;
-  let diasLibres = 0;
-
-  delAnio.forEach(s => {
-    // BAJA ('sick'): guarda la jornada que el cuadrante tenía PROGRAMADA, no la que
-    // se trabajó. En ANGED esa jornada cuenta igual para el cómputo anual aunque no
-    // se llegara a trabajar por estar de baja, así que suma exactamente como un día
-    // trabajado: horas, días, HA y domingo/festivo.
-    //
-    // Se exige `hours > 0` a propósito: las bajas ANTIGUAS (el tipo 'sick' existía en
-    // el modelo pero ninguna pantalla lo creaba) no llevan horas ni turno, y contarlas
-    // como día trabajado inventaría jornadas que nadie registró.
-    const bajaProgramada = s.type === 'sick' && s.turn !== 'rest' && (s.hours || 0) > 0;
-    // Y si lo programado era un día libre, la baja suma día libre.
-    const bajaEnDiaLibre = s.type === 'sick' && s.turn === 'rest';
-
-    if (s.type === 'work' || bajaProgramada) {
-      diasTrabajados += 1;
-      horasTotalesDecimal += (s.hours || 0);
-      if (s.isHA) contadorHA += 1;
-      const [y, m, d] = s.date.split('-');
-      const dayOfWeek = new Date(y, m - 1, d).getDay();
-      const isHolidayDay = isHoliday(s.date, user);
-      if (dayOfWeek === 0 || isHolidayDay) domingosCount += 1;
-    }
-    if (s.type === 'vacation') vacacionesCount += 1;
-    if (s.type === 'rest' || bajaEnDiaLibre) diasLibres += 1;
-  });
 
   const start = new Date(year, 0, 1);
   const end = now;
@@ -131,22 +183,15 @@ export const computeShiftStats = (shifts, shiftsMap, user, now = new Date()) => 
   };
 };
 
-export const useShifts = (shifts, user) => {
+// Índice fecha -> turno, para la Agenda y para los findes de calidad. Las cifras del
+// Resumen ya no salen de aquí: las calcula el propio Resumen para el año, mes o
+// semana que se esté viendo (ver DashboardView).
+export const useShifts = (shifts) => {
   const shiftsMap = useMemo(() => {
     const map = {};
     shifts.forEach(s => { map[s.date] = s; });
     return map;
   }, [shifts]);
 
-  // El año va en las dependencias para que, si la app sigue abierta al dar las doce
-  // en Nochevieja, el siguiente render recalcule con el año nuevo en vez de seguir
-  // enseñando el anterior hasta que cambie algún turno.
-  const anioActual = new Date().getFullYear();
-  const stats = useMemo(
-    () => computeShiftStats(shifts, shiftsMap, user),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- anioActual es a propósito
-    [shifts, shiftsMap, user, anioActual]
-  );
-
-  return { shiftsMap, stats };
+  return { shiftsMap };
 };

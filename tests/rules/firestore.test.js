@@ -10,7 +10,7 @@ import {
   assertSucceeds,
   assertFails,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, arrayUnion, arrayRemove, deleteField } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, getCountFromServer, arrayUnion, arrayRemove, deleteField } from 'firebase/firestore';
 import { beforeAll, afterAll, beforeEach, describe, test } from 'vitest';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -721,5 +721,51 @@ describe('Admin (custom claim)', () => {
 
   test('un admin (token.admin) SÍ puede publicar noticias', async () => {
     await assertSucceeds(setDoc(doc(as('admin1', { admin: true }), 'noticias', 'oficial'), { title: 'Comunicado', createdAt: 3 }));
+  });
+});
+
+describe('Lista de empresas que añade el admin (config/empresas)', () => {
+  const EMPRESAS = 'empresas';
+
+  test('cualquiera, incluso sin sesión, puede leerla (sale en el alta)', async () => {
+    await assertSucceeds(getDoc(doc(as(BASE), 'config', EMPRESAS)));
+    await assertSucceeds(getDoc(doc(testEnv.unauthenticatedContext().firestore(), 'config', EMPRESAS)));
+  });
+
+  test('el admin puede añadir y quitar empresas', async () => {
+    const db = as('admin1', { admin: true });
+    await assertSucceeds(setDoc(doc(db, 'config', EMPRESAS), { otras: arrayUnion('Bar Paco') }, { merge: true }));
+    await assertSucceeds(setDoc(doc(db, 'config', EMPRESAS), { otras: arrayRemove('Bar Paco') }, { merge: true }));
+  });
+
+  test('un usuario normal NO puede tocarla', async () => {
+    await assertFails(setDoc(doc(as(FUERA), 'config', EMPRESAS), { otras: arrayUnion('Mi empresa') }, { merge: true }));
+    await assertFails(setDoc(doc(as(BASE), 'config', EMPRESAS), { otras: [] }));
+  });
+
+  test('las demás claves de config siguen cerradas', async () => {
+    await assertFails(getDoc(doc(as(BASE), 'config', 'otra')));
+    await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), 'config', 'otra')));
+  });
+});
+
+// Plan elegido (27-dic-2026, src/services/interes.js): va en el documento del usuario.
+describe('Interés por los planes (users/{uid}.interes)', () => {
+  const campos = { 'interes.visto': 1, 'interes.respuesta': 'anual', 'interes.en': 1 };
+
+  test('cada uno apunta el suyo, también con la cuenta sin activar o de otra empresa', async () => {
+    await assertSucceeds(updateDoc(doc(as(BASE), 'users', BASE), campos));
+    await assertSucceeds(updateDoc(doc(as(PENDIENTE), 'users', PENDIENTE), campos));
+    await assertSucceeds(updateDoc(doc(as(FUERA), 'users', FUERA), campos));
+  });
+
+  test('nadie apunta el de otro', async () => {
+    await assertFails(updateDoc(doc(as(BASE), 'users', BASE2), campos));
+  });
+
+  test('solo el admin puede contarlos', async () => {
+    const anuales = (db) => query(collection(db, 'users'), where('interes.respuesta', '==', 'anual'));
+    await assertSucceeds(getCountFromServer(anuales(as('admin1', { admin: true }))));
+    await assertFails(getCountFromServer(anuales(as(BASE))));
   });
 });

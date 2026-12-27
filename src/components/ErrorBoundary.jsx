@@ -31,7 +31,7 @@ export class ErrorBoundary extends React.Component {
           </p>
           <button
             onClick={() => window.location.reload()}
-            className="bg-emerald-600 text-white font-black px-8 py-3.5 rounded-full uppercase text-sm shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
+            className="bg-marca-600 text-white font-black px-8 py-3.5 rounded-full uppercase text-sm shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
           >
             <RefreshCw size={16} /> Reiniciar App
           </button>

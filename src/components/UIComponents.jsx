@@ -13,13 +13,13 @@ export function LoadingLogo({ label, size = 56, className = '' }) {
   return (
     <div className={`flex flex-col items-center justify-center gap-3 ${className}`} role="status" aria-label={label || 'Cargando'}>
       <div className="relative" style={{ width: size, height: size }}>
-        <div className="absolute inset-0 rounded-full" style={{ border: '3px solid rgba(5,150,105,0.18)' }} />
-        <div className="absolute inset-0 rounded-full animate-spin" style={{ border: '3px solid transparent', borderTopColor: '#059669', borderRightColor: '#10b981' }} />
-        <div className="absolute rounded-full overflow-hidden" style={{ inset, boxShadow: '0 4px 12px rgba(5,80,60,0.3)' }}>
+        <div className="absolute inset-0 rounded-full" style={{ border: '3px solid rgba(22,162,179,0.18)' }} />
+        <div className="absolute inset-0 rounded-full animate-spin" style={{ border: '3px solid transparent', borderTopColor: '#16a2b3', borderRightColor: '#1fafbb' }} />
+        <div className="absolute rounded-full overflow-hidden" style={{ inset, boxShadow: '0 4px 12px rgba(8,80,92,0.3)' }}>
           <img src={appLogo} alt="" className="w-full h-full object-cover" />
         </div>
       </div>
-      {label && <span className="text-emerald-600 font-black italic text-xs uppercase tracking-widest animate-pulse">{label}</span>}
+      {label && <span className="text-marca-600 font-black italic text-xs uppercase tracking-widest animate-pulse">{label}</span>}
     </div>
   );
 }
@@ -35,12 +35,12 @@ export function NavItem({ icon, label, isActive, onClick }) {
     >
       <div
         className={`grid place-items-center w-11 h-11 rounded-2xl transition-all duration-200 ${isActive ? 'text-white -translate-y-0.5' : 'text-slate-400'}`}
-        style={isActive ? { background: 'linear-gradient(180deg,#34d399,#059669)', boxShadow: '0 7px 15px rgba(5,150,105,0.45), inset 0 1.5px 1px rgba(255,255,255,0.55), inset 0 -3px 6px rgba(4,120,87,0.55)' } : {}}
+        style={isActive ? { background: 'linear-gradient(180deg,#3ec0c4,#16a2b3)', boxShadow: '0 7px 15px rgba(22,162,179,0.45), inset 0 1.5px 1px rgba(255,255,255,0.55), inset 0 -3px 6px rgba(14,127,143,0.55)' } : {}}
         aria-hidden="true"
       >
         {React.cloneElement(icon, { size: 20, strokeWidth: isActive ? 2.6 : 2 })}
       </div>
-      <span className={`text-[10px] uppercase tracking-tight leading-none ${isActive ? 'font-black text-emerald-700' : 'font-bold text-slate-500'}`}>{label}</span>
+      <span className={`text-[10px] uppercase tracking-tight leading-none ${isActive ? 'font-black text-marca-700' : 'font-bold text-slate-500'}`}>{label}</span>
     </button>
   );
 }
@@ -104,13 +104,13 @@ export function InputGroup({ label, name, icon, type = "text", maxLength, minLen
   const inputType = isPassword ? (show ? "text" : "password") : type;
   return (
     <div className="space-y-1.5 flex flex-col">
-      <label htmlFor={inputId} className="text-xs font-black text-emerald-600 uppercase ml-1 tracking-tight">{label}</label>
+      <label htmlFor={inputId} className="text-xs font-black text-marca-600 uppercase ml-1 tracking-tight">{label}</label>
       <div className="relative">
         {icon && <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" aria-hidden="true">{React.cloneElement(icon, { size: 18 })}</div>}
         <input
           id={inputId}
           name={name} type={inputType} maxLength={maxLength} minLength={minLength} required
-          className={`w-full ${icon ? 'pl-10' : 'px-3'} ${isPassword ? 'pr-11' : ''} border-none ${small ? 'p-3 text-sm' : 'p-3.5 text-base'} rounded-2xl outline-none text-slate-800 leading-none transition-all ring-1 ring-slate-200/80 shadow-[inset_0_2px_4px_rgba(15,23,42,0.07)] focus:ring-2 focus:ring-emerald-500 focus:shadow-[0_0_0_4px_rgba(16,185,129,0.16)]`}
+          className={`w-full ${icon ? 'pl-10' : 'px-3'} ${isPassword ? 'pr-11' : ''} border-none ${small ? 'p-3 text-sm' : 'p-3.5 text-base'} rounded-2xl outline-none text-slate-800 leading-none transition-all ring-1 ring-slate-200/80 shadow-[inset_0_2px_4px_rgba(15,23,42,0.07)] focus:ring-2 focus:ring-marca-500 focus:shadow-[0_0_0_4px_rgba(31,175,187,0.16)]`}
           style={{ background: 'linear-gradient(180deg,#f6f7f9,#eef0f3)' }}
           {...props}
         />
@@ -118,7 +118,7 @@ export function InputGroup({ label, name, icon, type = "text", maxLength, minLen
           <button
             type="button"
             onClick={() => setShow(s => !s)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-600 p-1.5 rounded-lg active:scale-90 transition-all"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-marca-600 p-1.5 rounded-lg active:scale-90 transition-all"
             aria-label={show ? "Ocultar contraseña" : "Mostrar contraseña"}
             tabIndex={-1}
           >

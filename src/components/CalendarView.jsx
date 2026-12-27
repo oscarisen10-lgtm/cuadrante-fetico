@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, CalendarDays, ChevronDown, ChevronUp, Lock, FileDown } from 'lucide-react';
-import { CONFIG, FESTIVOS_NACIONALES, hasKnownConvenio } from '../constants/config';
-import { MUNICIPAL_HOLIDAYS, formatStoreName, resolveUserCity } from '../constants/stores';
+import { ChevronLeft, ChevronRight, CalendarDays, ChevronDown, ChevronUp, FileDown } from 'lucide-react';
+import { CONFIG, getFestivosComunes, hasKnownConvenio, jornadaDiariaDe } from '../constants/config';
+import { getFestivosLocales, formatStoreName, resolveUserCity } from '../constants/stores';
 import { MonthGrid, WeekdayHeader } from './calendar/CalendarGrid';
 import { DateDetailPanel } from './calendar/DateDetailPanel';
 import { HoursEditor } from './calendar/HoursEditor';
@@ -11,11 +11,11 @@ import { computeShiftStats } from '../hooks/useShifts';
 import { toast } from '../services/toastBus';
 
 /**
- * getAllYearHolidays — Collects all common + municipal holidays for the year.
- * `city` viene ya resuelto de la tienda del usuario (null para quien trabaja
- * fuera de ANGED, que solo ve los nacionales: ver getFestivosComunes).
+ * getAllYearHolidays — Collects all common + municipal holidays for ONE year.
+ * Recibe ya las tablas de ese año: las comunes (Madrid, o solo nacionales para
+ * quien trabaja fuera de ANGED) y las locales de su municipio (o null).
  */
-function getAllYearHolidays(city, festivosComunes) {
+function getAllYearHolidays(festivosComunes, festivosLocales) {
   const holidays = [];
 
   // Common holidays (Madrid region, o solo nacionales si el usuario es de fuera)
@@ -24,8 +24,8 @@ function getAllYearHolidays(city, festivosComunes) {
   });
 
   // Municipal holidays based on the user's city
-  if (city && MUNICIPAL_HOLIDAYS[city]) {
-    Object.entries(MUNICIPAL_HOLIDAYS[city]).forEach(([dateStr, name]) => {
+  if (festivosLocales) {
+    Object.entries(festivosLocales).forEach(([dateStr, name]) => {
       if (!holidays.find(h => h.date === dateStr)) {
         holidays.push({ date: dateStr, name, type: 'local' });
       }
@@ -46,12 +46,12 @@ const MONTH_NAMES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct'
 // degradado vertical + sombra proyectada + brillo interior arriba. Al abrirse, el
 // botón se hunde: se le quita la sombra de fuera y se le mete sombra dentro.
 const BOTON_RELIEVE = {
-  background: 'linear-gradient(180deg,#34d399,#059669 58%,#047857)',
-  boxShadow: '0 8px 18px rgba(5,150,105,0.4), inset 0 1.5px 1px rgba(255,255,255,0.45)',
+  background: 'linear-gradient(180deg,#3ec0c4,#16a2b3 58%,#0e7f8f)',
+  boxShadow: '0 8px 18px rgba(22,162,179,0.4), inset 0 1.5px 1px rgba(255,255,255,0.45)',
 };
 const BOTON_HUNDIDO = {
-  background: 'linear-gradient(180deg,#047857,#065f46)',
-  boxShadow: '0 2px 5px rgba(4,120,87,0.28), inset 0 3px 7px rgba(0,0,0,0.32)',
+  background: 'linear-gradient(180deg,#0e7f8f,#0a6573)',
+  boxShadow: '0 2px 5px rgba(14,127,143,0.28), inset 0 3px 7px rgba(0,0,0,0.32)',
 };
 // Panel claro con volumen, igual que la tarjeta del Resumen.
 const PANEL_CLARO = {
@@ -64,7 +64,7 @@ const PANEL_CLARO = {
  * CalendarView — Main calendar component (refactored).
  * Sub-components: MonthGrid, DayCell, WeekdayHeader, DateDetailPanel, HoursEditor
  */
-export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap, saveToCloud, user, permissionState, requestTokenManually, isActive = true }) {
+export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap, saveToCloud, user, isActive = true }) {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState('mensual'); // 'mensual' | 'anual'
   const [selectedDates, setSelectedDates] = useState([]);
@@ -92,8 +92,16 @@ export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap
   // sus comunes son solo los nacionales (no sabemos ni en qué comunidad están).
   const esANGED = hasKnownConvenio(user);
   const userCity = esANGED ? resolveUserCity(user) : null;
-  const festivosComunes = esANGED ? CONFIG.FESTIVOS : FESTIVOS_NACIONALES;
-  const holidays = useMemo(() => getAllYearHolidays(userCity, festivosComunes), [userCity, festivosComunes]);
+  // Los festivos van POR AÑO: los del año que se está VIENDO, no los del actual (en
+  // diciembre se puede pasar a enero y ver ya los del año siguiente).
+  const anioVisto = currentDate.getFullYear();
+  const holidays = useMemo(
+    () => getAllYearHolidays(getFestivosComunes(user, anioVisto), getFestivosLocales(userCity, anioVisto)),
+    [user, userCity, anioVisto]
+  );
+  // Tienda con municipio pero sin sus locales de ese año cargados: el BOCM los
+  // publica en diciembre del año anterior. Se avisa en vez de callarlo.
+  const faltanLocales = !!userCity && !getFestivosLocales(userCity, anioVisto);
   // Set "MM-DD" precalculado una vez para que las celdas comprueben festivo en O(1)
   // (antes cada celda recorría STORES en su propia llamada a isHoliday()).
   const holidaySet = useMemo(() => new Set(holidays.map(h => h.date)), [holidays]);
@@ -105,13 +113,17 @@ export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap
     if (!requireActive()) return;
     const s = shiftsMap[dateStr];
     // Se parte de lo que ya hubiera guardado ese día si es del mismo tipo; si no,
-    // de la jornada típica (6h45) para no obligar a teclear desde cero.
+    // de la jornada típica para no obligar a teclear desde cero: 6h45 con cuenta, y
+    // sin cuenta la jornada diaria que puso en Ajustes. Si no, a quien tiene 4h30 y
+    // marca los días deprisa le saldrían 2h15 de más cada día en su saldo de horas.
     const mismoTipo = s?.type === mode;
-    const totalHoursDecimal = (mismoTipo && s.hours > 0) ? s.hours : 6.75;
+    const porDefecto = user?.isGuest ? jornadaDiariaDe(user) : 6.75;
+    const totalHoursDecimal = (mismoTipo && s.hours > 0) ? s.hours : porDefecto;
     setEditMode(mode);
     setEditingDay(dateStr);
-    setEditHH(Math.floor(totalHoursDecimal).toString());
-    setEditmm(Math.round((totalHoursDecimal % 1) * 60).toString());
+    const minutosTotales = Math.round(totalHoursDecimal * 60);
+    setEditHH(Math.floor(minutosTotales / 60).toString());
+    setEditmm((minutosTotales % 60).toString());
     setEditTurn(mismoTipo ? (s.turn || 'morning') : 'morning');
     // HA: se parte de lo que dice el umbral para esas horas. Si el día ya estaba
     // guardado con un HA que CONTRADICE al umbral, es que en su día se corrigió a
@@ -120,7 +132,7 @@ export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap
     const haInicial = mismoTipo ? !!s.isHA : haPorUmbral;
     setEditHA(haInicial);
     setHaManual(haInicial !== haPorUmbral);
-  }, [shiftsMap, requireActive]);
+  }, [shiftsMap, requireActive, user]);
 
   const openEditHours = useCallback((dateStr) => abrirEditor(dateStr, 'work'), [abrirEditor]);
   const openBaja = useCallback((dateStr) => abrirEditor(dateStr, 'sick'), [abrirEditor]);
@@ -231,57 +243,34 @@ export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap
     else setCurrentDate(new Date(currentDate.getFullYear() + 1, currentDate.getMonth(), 1));
   }, [viewMode, currentDate]);
 
-  const hasNotifications = permissionState === 'granted';
-
+  // La Agenda ya no exige activar las notificaciones: solo servían para las
+  // Noticias, que se quitaron el 15-dic-2026.
   return (
     <div className="relative min-h-[500px] flex flex-col">
-      {!hasNotifications && (
-        <div className="bg-amber-500/10 border border-amber-500/20 rounded-3xl p-4 flex items-center gap-3.5 shadow-sm animate-in slide-in-from-top-3 mb-4">
-          <div className="w-9 h-9 bg-amber-500/15 rounded-2xl flex items-center justify-center shrink-0 border border-amber-500/25">
-             <span className="text-xl animate-bounce">🔔</span>
-          </div>
-          <div className="flex-1 min-w-0">
-             <h4 className="text-[10px] font-black text-amber-800 uppercase tracking-widest leading-none mb-1">¡Activar Notificaciones!</h4>
-             <p className="text-[9px] text-slate-500 font-bold uppercase tracking-tight leading-tight">
-               {permissionState === 'denied'
-                 ? "Permiso bloqueado. Actívalo en los Ajustes del móvil."
-                 : "Es obligatorio para recibir avisos de tus turnos."
-               }
-             </p>
-          </div>
-          {permissionState === 'denied' ? (
-             <span className="text-[9px] bg-slate-100 text-slate-500 px-2.5 py-1.5 rounded-lg font-black uppercase shrink-0">Bloqueado</span>
-          ) : (
-             <button onClick={requestTokenManually} className="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-xl text-[9px] font-black uppercase shadow-md shadow-amber-500/10 active:scale-95 transition-all shrink-0">
-                Permitir
-             </button>
-          )}
-        </div>
-      )}
       <div className={`flex flex-col animate-in fade-in duration-300 gap-4 pb-20 flex-1`}>
         <div className="rounded-[2rem] overflow-hidden flex flex-col pb-2" role="region" aria-label="Calendario" style={{ background: 'linear-gradient(180deg,#ffffff,#f8f9fb)', boxShadow: '0 14px 34px -16px rgba(30,41,59,0.25), inset 0 1.5px 1px rgba(255,255,255,0.9)', border: '1px solid rgba(15,23,42,0.05)' }}>
 
           {/* View mode switcher */}
           <div className="flex justify-center p-3 bg-slate-50/70 border-b border-slate-100 gap-2 shrink-0" role="tablist" aria-label="Modo de vista del calendario">
              {/* data-tour: puntos que ilumina el tutorial (ver constants/screenTips) */}
-             <button data-tour="cal-mensual" onClick={() => setViewMode('mensual')} className={`flex-1 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${viewMode === 'mensual' ? 'bg-gradient-to-b from-emerald-500 to-emerald-700 text-white shadow-[0_4px_10px_rgba(5,150,105,0.4)]' : 'text-slate-500 hover:bg-slate-200 bg-white border border-slate-100'}`} role="tab" aria-selected={viewMode === 'mensual'} aria-controls="calendar-grid">Mensual</button>
-             <button data-tour="cal-anual" onClick={() => setViewMode('anual')} className={`flex-1 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${viewMode === 'anual' ? 'bg-gradient-to-b from-emerald-500 to-emerald-700 text-white shadow-[0_4px_10px_rgba(5,150,105,0.4)]' : 'text-slate-500 hover:bg-slate-200 bg-white border border-slate-100'}`} role="tab" aria-selected={viewMode === 'anual'} aria-controls="calendar-grid">Anual</button>
+             <button data-tour="cal-mensual" onClick={() => setViewMode('mensual')} className={`flex-1 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${viewMode === 'mensual' ? 'bg-gradient-to-b from-marca-500 to-marca-700 text-white shadow-[0_4px_10px_rgba(22,162,179,0.4)]' : 'text-slate-500 hover:bg-slate-200 bg-white border border-slate-100'}`} role="tab" aria-selected={viewMode === 'mensual'} aria-controls="calendar-grid">Mensual</button>
+             <button data-tour="cal-anual" onClick={() => setViewMode('anual')} className={`flex-1 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${viewMode === 'anual' ? 'bg-gradient-to-b from-marca-500 to-marca-700 text-white shadow-[0_4px_10px_rgba(22,162,179,0.4)]' : 'text-slate-500 hover:bg-slate-200 bg-white border border-slate-100'}`} role="tab" aria-selected={viewMode === 'anual'} aria-controls="calendar-grid">Anual</button>
           </div>
 
           {/* Navigation */}
           <div className="p-4 flex justify-between items-center bg-white border-b border-slate-100 shrink-0">
-            <button onClick={navigateBack} className="p-1.5 hover:bg-slate-100 rounded-xl transition-colors text-emerald-600" aria-label="Mes anterior"><ChevronLeft size={22}/></button>
-            <span className="text-base sm:text-lg font-black uppercase italic text-emerald-700 tracking-widest" aria-live="polite">
+            <button onClick={navigateBack} className="p-1.5 hover:bg-slate-100 rounded-xl transition-colors text-marca-600" aria-label="Mes anterior"><ChevronLeft size={22}/></button>
+            <span className="text-base sm:text-lg font-black uppercase italic text-marca-700 tracking-widest" aria-live="polite">
                {viewMode === 'anual' ? currentDate.getFullYear() : currentDate.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
             </span>
-            <button onClick={navigateForward} className="p-1.5 hover:bg-slate-100 rounded-xl transition-colors text-emerald-600" aria-label="Mes siguiente"><ChevronRight size={22}/></button>
+            <button onClick={navigateForward} className="p-1.5 hover:bg-slate-100 rounded-xl transition-colors text-marca-600" aria-label="Mes siguiente"><ChevronRight size={22}/></button>
           </div>
           
           {/* Calendar grid */}
           <div id="calendar-grid" role="tabpanel">
             {viewMode === 'mensual' ? (
               <div className="flex flex-col relative">
-                <div className={`p-3 grid grid-cols-7 gap-1.5 ${hasNotifications ? '' : 'opacity-30 pointer-events-none'}`} role="grid" aria-label="Calendario mensual">
+                <div className="p-3 grid grid-cols-7 gap-1.5" role="grid" aria-label="Calendario mensual">
                   <WeekdayHeader />
                   <MonthGrid
                     targetYear={currentDate.getFullYear()}
@@ -293,43 +282,26 @@ export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap
                     onDayClick={handleDayClick}
                   />
                 </div>
-                {!hasNotifications && (
-                  <div className="absolute inset-0 flex items-center justify-center z-10 pb-8">
-                    <div className="bg-slate-800/90 p-5 rounded-3xl backdrop-blur-md text-white flex flex-col items-center gap-3 shadow-2xl mx-6 text-center">
-                      <Lock size={36} className="text-emerald-400" />
-                      <p className="text-sm font-bold leading-snug">
-                        {permissionState === 'denied'
-                          ? 'La agenda necesita las notificaciones. Actívalas en los Ajustes del móvil.'
-                          : 'Activa las notificaciones para usar la agenda'}
-                      </p>
-                      {permissionState !== 'denied' && (
-                        <button onClick={requestTokenManually} className="mt-2 bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-black px-4 py-2 rounded-xl transition-colors shadow-lg active:scale-95">ACTIVAR</button>
-                      )}
-                    </div>
-                  </div>
-                )}
               </div>
             ) : (
               <>
               <div className="px-3 pt-3">
                 <button
                   onClick={exportarAnio}
-                  disabled={exportando || !hasNotifications}
-                  className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-[10px] font-black uppercase tracking-widest text-white transition-transform active:scale-[0.98] ${exportando || !hasNotifications ? 'opacity-60' : ''}`}
-                  style={{ background: 'linear-gradient(180deg,#34d399,#059669 58%,#047857)', boxShadow: '0 6px 14px rgba(5,150,105,0.4), inset 0 1.5px 1px rgba(255,255,255,0.45)' }}
-                  aria-label={hasNotifications ? `Descargar el cuadrante de ${currentDate.getFullYear()} en PDF` : 'Activa las notificaciones para descargar el cuadrante'}
+                  disabled={exportando}
+                  className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-[10px] font-black uppercase tracking-widest text-white transition-transform active:scale-[0.98] ${exportando ? 'opacity-60' : ''}`}
+                  style={{ background: 'linear-gradient(180deg,#3ec0c4,#16a2b3 58%,#0e7f8f)', boxShadow: '0 6px 14px rgba(22,162,179,0.4), inset 0 1.5px 1px rgba(255,255,255,0.45)' }}
+                  aria-label={`Descargar el cuadrante de ${currentDate.getFullYear()} en PDF`}
                 >
-                  {hasNotifications ? <FileDown size={14} /> : <Lock size={14} />}
-                  {!hasNotifications ? 'Activa las notificaciones' : exportando ? 'Generando…' : `Descargar ${currentDate.getFullYear()} en PDF`}
+                  <FileDown size={14} />
+                  {exportando ? 'Generando…' : `Descargar ${currentDate.getFullYear()} en PDF`}
                 </button>
               </div>
               <div className="p-3 grid grid-cols-3 gap-x-2 gap-y-4 pb-4" role="grid" aria-label="Calendario anual">
-                {Array.from({ length: 12 }).map((_, m) => {
-                  const isLocked = !hasNotifications;
-                  return (
+                {Array.from({ length: 12 }).map((_, m) => (
                   <div key={m} className="flex flex-col relative">
                      <h4 className="text-[9px] font-black uppercase text-slate-800 mb-1 text-center tracking-widest">{new Date(currentDate.getFullYear(), m, 1).toLocaleDateString('es-ES', { month: 'short' })}</h4>
-                     <div className={`grid grid-cols-7 gap-[2px] ${isLocked ? 'opacity-30 pointer-events-none' : ''}`}>
+                     <div className="grid grid-cols-7 gap-[2px]">
                        <WeekdayHeader isSmall />
                        <MonthGrid
                          targetYear={currentDate.getFullYear()}
@@ -341,15 +313,8 @@ export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap
                          onDayClick={handleDayClick}
                        />
                      </div>
-                     {isLocked && (
-                        <div className="absolute inset-0 flex items-center justify-center z-10 pt-4" onClick={() => setViewMode('mensual')}>
-                          <div className="bg-slate-800/90 p-2.5 rounded-2xl backdrop-blur-md text-white shadow-lg shadow-black/20">
-                            <Lock size={18} className="text-emerald-400" />
-                          </div>
-                        </div>
-                     )}
                   </div>
-                )})}
+                ))}
               </div>
               </>
             )}
@@ -379,12 +344,12 @@ export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap
               style={showFestivos ? BOTON_HUNDIDO : BOTON_RELIEVE}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className={`shrink-0 w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${showFestivos ? 'bg-white text-emerald-700 shadow-lg' : 'bg-emerald-700/50 text-emerald-100'}`}>
+            <div className={`shrink-0 w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${showFestivos ? 'bg-white text-marca-700 shadow-lg' : 'bg-marca-700/50 text-marca-100'}`}>
               <CalendarDays size={16} />
             </div>
-            <span className="text-[11px] font-black uppercase text-white leading-snug tracking-tight text-left">Calendario de Festivos {new Date().getFullYear()}</span>
+            <span className="text-[11px] font-black uppercase text-white leading-snug tracking-tight text-left">Calendario de Festivos {anioVisto}</span>
           </div>
-          <div className={`p-1.5 rounded-lg border transition-all shrink-0 ${showFestivos ? 'bg-white border-white text-emerald-700' : 'bg-emerald-700/50 border-emerald-700/50 text-emerald-100'}`}>
+          <div className={`p-1.5 rounded-lg border transition-all shrink-0 ${showFestivos ? 'bg-white border-white text-marca-700' : 'bg-marca-700/50 border-marca-700/50 text-marca-100'}`}>
             {showFestivos ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </div>
         </button>
@@ -395,9 +360,14 @@ export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap
             <div className="p-4 bg-slate-50/70 border-b border-slate-100">
               <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest text-center">
                 Festivos Nacionales, Regionales y Locales
-                {userStore && <span className="text-emerald-600 ml-1">· {formatStoreName(userStore)}</span>}
+                {userStore && <span className="text-marca-600 ml-1">· {formatStoreName(userStore)}</span>}
               </p>
             </div>
+            {faltanLocales && (
+              <p className="px-4 py-3 bg-amber-50 border-b border-amber-100 text-[10px] font-bold text-amber-700 text-center leading-snug" role="note">
+                Los festivos locales de {userCity} para {anioVisto} aún no se han publicado en el BOCM.
+              </p>
+            )}
             <div className="divide-y divide-slate-100">
               {holidays.map(({ date, name, type }) => {
                 const [m, d] = date.split('-').map(Number);

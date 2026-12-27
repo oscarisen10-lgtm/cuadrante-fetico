@@ -40,7 +40,7 @@ function Fila({ concepto, detalle, importe, fuerte = false, calculado = false })
           {concepto}
           {/* Marca los conceptos que ya salen de la configuración del usuario, para
               distinguirlos de un vistazo de los que todavía son de ejemplo. */}
-          {calculado && <span className="ml-1.5 text-emerald-600" title="Calculado con tu configuración">•</span>}
+          {calculado && <span className="ml-1.5 text-marca-600" title="Calculado con tu configuración">•</span>}
         </span>
         {detalle && (
           <span className="text-[11px] text-slate-400 leading-tight mt-1">
@@ -62,7 +62,7 @@ function Fila({ concepto, detalle, importe, fuerte = false, calculado = false })
 /** Fila de total, sobre fondo verde. */
 function FilaTotal({ importe }) {
   return (
-    <div className="flex items-center justify-between px-4 py-3 bg-emerald-50">
+    <div className="flex items-center justify-between px-4 py-3 bg-marca-50">
       <span className="text-[14px] font-black text-slate-800">Total:</span>
       <span className="text-[15px] font-black text-slate-900 tabular-nums">{eur(importe)}</span>
     </div>
@@ -178,7 +178,7 @@ export const NominaView = React.memo(function NominaView({ user, saveToCloud }) 
         </p>
       </div>
 
-      <div className="bg-emerald-50 rounded-2xl py-7 px-4 text-center">
+      <div className="bg-marca-50 rounded-2xl py-7 px-4 text-center">
         <span className="text-[13px] text-slate-600 font-medium">Líquido a percibir</span>
         <div className="text-[34px] font-black text-slate-900 tracking-tight leading-none mt-2 tabular-nums">
           {eur(liquido)}
@@ -191,15 +191,15 @@ export const NominaView = React.memo(function NominaView({ user, saveToCloud }) 
           ANTERIOR — no puede solaparse con el aviso de "retenido", que mira el
           año que se está viendo. */}
       {nomina?.complemento5053 > 0 && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex gap-3">
-          <span className="grid place-items-center w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 shrink-0">
+        <div className="bg-marca-50 border border-marca-200 rounded-2xl p-4 flex gap-3">
+          <span className="grid place-items-center w-9 h-9 rounded-xl bg-marca-100 text-marca-700 shrink-0">
             <PiggyBank size={18} />
           </span>
           <div className="flex flex-col min-w-0">
-            <span className="text-[13px] font-black text-emerald-900 leading-tight">
+            <span className="text-[13px] font-black text-marca-900 leading-tight">
               Incluye {eur(nomina.complemento5053)} de tu baja del año pasado
             </span>
-            <span className="text-[11px] text-emerald-800 leading-snug mt-1">
+            <span className="text-[11px] text-marca-800 leading-snug mt-1">
               Es el Complemento 50 (Regularización IT): los tres primeros días que
               se retuvieron entonces, ya devueltos porque no volviste a coger la baja.
             </span>
@@ -265,7 +265,7 @@ export const NominaView = React.memo(function NominaView({ user, saveToCloud }) 
           </span>
           <button
             onClick={() => setConfigAbierta(true)}
-            className="mt-2 bg-emerald-600 text-white px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest active:scale-95 transition-transform"
+            className="mt-2 bg-marca-600 text-white px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest active:scale-95 transition-transform"
           >
             Guardar la de {MESES[mesVisto].toLowerCase()}
           </button>
@@ -342,7 +342,7 @@ export const NominaView = React.memo(function NominaView({ user, saveToCloud }) 
                   </div>
                   <div className="flex flex-col items-end shrink-0">
                     <span className="text-[15px] font-bold text-slate-800 tabular-nums whitespace-nowrap">{eur(pe.neto)}</span>
-                    <span className="text-[9px] font-black text-emerald-700 uppercase tracking-widest leading-none mt-1">Neto</span>
+                    <span className="text-[9px] font-black text-marca-700 uppercase tracking-widest leading-none mt-1">Neto</span>
                   </div>
                 </div>
               );

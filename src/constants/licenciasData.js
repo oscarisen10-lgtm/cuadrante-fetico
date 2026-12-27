@@ -10,11 +10,18 @@
 //
 // Todos exigen previo aviso y justificación, y se retribuyen con el Salario Base
 // de Grupo más los complementos personales.
-export const LICENCIAS_CATEGORIES = [
+//
+// EL ESTATUTO ES EL MÍNIMO (decisión de Óscar, 15-dic-2026, al revisar el Estatuto
+// actualizado a 25-nov-2026): el convenio puede mejorarlo, nunca recortarlo. Donde
+// hoy da más que este convenio de 2023, el permiso ya enseña lo del Estatuto, y su
+// `aviso` cuenta qué decía el convenio y por qué no es eso lo que ves (se pinta como
+// recuadro ámbar en LicenciasView). Los permisos del Estatuto que el convenio no
+// recoge se añaden al final, en LICENCIAS_CATEGORIES.
+const CONVENIO_ANGED = [
   {
     id: "familiares",
     title: "1. Salud y Acontecimientos Familiares",
-    subtitle: "Artículo 37, apartados A, B, C, D y F del convenio.",
+    subtitle: "Artículo 37, apartados A, B, C, D y F del convenio, con los mínimos del Estatuto.",
     items: [
       {
         title: "Asistencia a Consultorio Médico (Art. 37.A)",
@@ -23,22 +30,25 @@ export const LICENCIAS_CATEGORIES = [
         documentacion: "Justificante de la consulta con el visado del facultativo."
       },
       {
-        title: "Matrimonio (Art. 37.B)",
+        title: "Matrimonio o Registro de Pareja de Hecho (Art. 37.B del convenio y 37.3.a del Estatuto)",
         duracion: "15 días naturales. El cómputo empieza en tu primer día laborable.",
-        requisito: "Celebración del matrimonio. Se le puede sumar 1 día hábil más de la bolsa del apartado H.",
-        documentacion: "Certificado o libro de familia que acredite el enlace."
+        requisito: "Celebración del matrimonio o inscripción oficial como pareja de hecho. Si es matrimonio, se le puede sumar 1 día hábil más de la bolsa del apartado H.",
+        documentacion: "Certificado o libro de familia que acredite el enlace, o certificación de la inscripción como pareja de hecho.",
+        aviso: "El convenio solo habla de matrimonio. El Estatuto (art. 37.3.a), que es el mínimo, da los mismos 15 días por registrarse como pareja de hecho."
       },
       {
-        title: "Accidente Grave u Hospitalización de Familiares (Art. 37.C)",
+        title: "Accidente o Enfermedad Grave, Hospitalización o Intervención (Art. 37.C y 37.D del convenio y 37.3.b del Estatuto)",
         duracion: "5 días hábiles.",
-        requisito: "Accidente grave u hospitalización de parientes hasta el 2º grado de consanguinidad o afinidad, en los supuestos no recogidos en el apartado D.",
-        documentacion: "Parte de hospitalización o justificante médico."
+        requisito: "Accidente o enfermedad graves, hospitalización, o intervención quirúrgica sin hospitalización que precise reposo domiciliario. Alcanza a tu cónyuge o pareja de hecho, a tus parientes hasta el 2º grado de consanguinidad o afinidad (incluido el familiar consanguíneo de tu pareja de hecho) y a cualquier otra persona que conviva contigo y necesite tu cuidado efectivo.",
+        documentacion: "Parte de hospitalización o justificante médico donde conste la gravedad o la necesidad de reposo.",
+        aviso: "El convenio da 5 días hábiles por accidente grave u hospitalización, pero solo 3 por enfermedad grave (5 si te desplazas más de 300 km), y no recoge la intervención sin hospitalización, la pareja de hecho ni a quien convive contigo. El Estatuto (art. 37.3.b), que es el mínimo, da 5 días en todos estos casos, y eso es lo que ves aquí."
       },
       {
-        title: "Enfermedad Grave o Fallecimiento de Familiares (Art. 37.D)",
-        duracion: "3 días hábiles. Si necesitas un desplazamiento superior a 300 km por trayecto, 5 días hábiles. Salir de una isla o de Ceuta y Melilla cuenta siempre como desplazamiento suficiente para la ampliación.",
-        requisito: "Enfermedad grave diagnosticada por el facultativo, o fallecimiento de parientes hasta el 2º grado de consanguinidad o afinidad. Si el fallecido es tu cónyuge, hijo/a, hermano/a o padre/madre por consanguinidad, puedes sumarle hasta 2 días más de la bolsa del apartado H, hasta un máximo de 5 días en total.",
-        documentacion: "Certificado de defunción o informe médico que acredite la gravedad. Para la ampliación, justificante del desplazamiento."
+        title: "Fallecimiento de Familiares (Art. 37.D del convenio y 37.3.b bis del Estatuto)",
+        duracion: "10 días laborables por tu cónyuge, tu pareja de hecho, tus padres o tus hijos. 3 días hábiles por el resto de parientes hasta el 2º grado (suegros, yernos y nueras, abuelos, nietos, hermanos y cuñados), o 5 si necesitas desplazarte. Por un hermano o hermana puedes llegar a 5 aunque no te desplaces, sumando 2 días de la bolsa del apartado H.",
+        requisito: "Fallecimiento de tu cónyuge, tu pareja de hecho o parientes hasta el 2º grado de consanguinidad o afinidad. Puedes empezar a disfrutarlo cuando quieras dentro de las 4 semanas siguientes al fallecimiento.",
+        documentacion: "Certificado de defunción. Para la ampliación, justificante del desplazamiento.",
+        aviso: "El convenio da 3 días hábiles (5 con un desplazamiento de más de 300 km, o saliendo de una isla, de Ceuta o de Melilla) y, por cónyuge, padres, hijos o hermanos, hasta 2 más de la bolsa, con un máximo de 5. El Estatuto (art. 37.3.b bis), que es el mínimo, da hoy 10 días laborables por cónyuge, pareja, padres o hijos, amplía a 5 con cualquier desplazamiento que necesites, sin exigir 300 km, y te deja empezar dentro de las 4 semanas siguientes. Aquí ves lo que te es más favorable."
       },
       {
         title: "Matrimonio de Parientes (Art. 37.F)",
@@ -73,10 +83,11 @@ export const LICENCIAS_CATEGORIES = [
     subtitle: "Estos cinco supuestos comparten un tope conjunto: sumándolos todos, nunca puedes pasar de 5 días al año. Cada uno tiene además su propio límite.",
     items: [
       {
-        title: "Ampliación por Fallecimiento de Familiar Directo (Art. 37.H.1)",
+        title: "Ampliación por Fallecimiento de un Hermano o Hermana (Art. 37.H.1)",
         duracion: "Hasta 2 días hábiles.",
-        requisito: "Fallecimiento de tu cónyuge, hijo/a, o de hermanos/as y padres/madres por consanguinidad. Se acumulan a los 3 días del apartado D, hasta un máximo de 5 días en total.",
-        documentacion: "Certificado de defunción."
+        requisito: "Fallecimiento de un hermano o hermana por consanguinidad, cuando no necesitas desplazarte: se suman a los 3 días del apartado D, hasta 5 en total. Si te desplazas, el Estatuto ya te da esos 5 sin gastar la bolsa.",
+        documentacion: "Certificado de defunción.",
+        aviso: "El convenio prevé esta ampliación también por tu cónyuge, tus padres o tus hijos, pero por ellos ya no te hace falta: el Estatuto (art. 37.3.b bis), que es el mínimo, da 10 días laborables, más que el máximo de 5 de esta ampliación (ver el permiso por fallecimiento)."
       },
       {
         title: "Firma Notarial para Compra de Vivienda (Art. 37.H.2)",
@@ -109,16 +120,25 @@ export const LICENCIAS_CATEGORIES = [
     title: "4. Conciliación y Salud",
     items: [
       {
-        title: "Bolsa de 20 horas (Acompañamiento Médico)",
-        duracion: "Hasta 20 horas anuales.",
-        requisito: "Asistencia a exámenes prenatales y técnicas de preparación al parto. Alternativamente, para acompañar a familiares de 1er grado (padres o hijos) dependientes o mayores de 70 años a consultas médicas.",
-        documentacion: "Justificante de asistencia a la consulta médica o prueba diagnóstica con visado del facultativo."
+        title: "Exámenes Prenatales, Preparación al Parto y Adopción (Art. 37.3.f del Estatuto)",
+        duracion: "El tiempo indispensable, sin tope de horas.",
+        requisito: "Exámenes prenatales y cursos de técnicas de preparación al parto, y asistencia a sesiones informativas y preparación de informes psicosociales previos a la declaración de idoneidad en procesos de adopción, guarda o acogimiento. Siempre que deban celebrarse dentro de tu jornada laboral.",
+        documentacion: "Justificante de asistencia expedido por el centro sanitario o el organismo competente.",
+        aviso: "El convenio los mete en la bolsa de 20 horas al año. El Estatuto (art. 37.3.f), que es el mínimo, da el tiempo indispensable sin tope, así que no gastan esa bolsa."
       },
       {
-        title: "Cuidado del Lactante",
-        duracion: "1 hora diaria (divisible en dos fracciones) hasta que el hijo cumpla 9 meses. Puede acumularse en jornadas completas (aprox. 14-16 días laborables).",
-        requisito: "Cuidado de hijo menor de 9 meses.",
-        documentacion: "Libro de familia o certificado de nacimiento."
+        title: "Bolsa de 20 horas (Acompañamiento Médico)",
+        duracion: "Hasta 20 horas anuales.",
+        requisito: "Acompañar a consultas médicas a familiares de 1er grado (padres o hijos) dependientes o mayores de 70 años.",
+        documentacion: "Justificante de asistencia a la consulta médica o prueba diagnóstica con visado del facultativo.",
+        aviso: "El convenio usa también esta bolsa para los exámenes prenatales y la preparación al parto, pero para eso el Estatuto te da el tiempo indispensable sin gastarla (ver el permiso de exámenes prenatales)."
+      },
+      {
+        title: "Cuidado del Lactante (Art. 37.4 del Estatuto)",
+        duracion: "1 hora diaria (divisible en dos fracciones) hasta que el hijo o hija cumpla 9 meses, o media hora menos de jornada. Puede acumularse en jornadas completas (aprox. 14-16 días laborables). Si los dos progenitores lo disfrutan con la misma duración y régimen, se extiende hasta los 12 meses, con reducción proporcional del salario desde el noveno. En partos, adopciones o acogimientos múltiples, aumenta en proporción.",
+        requisito: "Cuidado de hijo o hija menor de 9 meses, también en adopción, guarda o acogimiento. Elegir la forma, también acumularlo, es decisión tuya, y es un derecho individual: no se puede ceder al otro progenitor.",
+        documentacion: "Libro de familia o certificado de nacimiento.",
+        aviso: "Lo que añade el Estatuto (art. 37.4), que es el mínimo, a lo que recoge el convenio: la reducción de media hora, la ampliación hasta los 12 meses y el aumento en partos múltiples."
       }
     ]
   },
@@ -141,6 +161,11 @@ export const LICENCIAS_CATEGORIES = [
 // se le enseña el MÍNIMO LEGAL, que le aplica seguro trabaje donde trabaje. Su
 // convenio puede mejorarlo (nunca recortarlo), y de eso avisa LICENCIAS_ET_NOTA.
 // Cada permiso lleva su artículo en el título para que pueda comprobarlo.
+//
+// Revisado el 15-dic-2026 contra el texto del BOE «Norma al día» del Estatuto,
+// última modificación 25-nov-2026 (boe.es/biblioteca_juridica, PUB-DT-2026-139):
+// el duelo pasa a 10 días laborables (padres, hijos, pareja) o 3 (+2 con
+// desplazamiento) y entran los permisos 37.3.g, h e i.
 export const LICENCIAS_ET_CATEGORIES = [
   {
     id: "et-familiares",
@@ -160,9 +185,9 @@ export const LICENCIAS_ET_CATEGORIES = [
         documentacion: "Justificante médico o parte de hospitalización o intervención donde conste la gravedad o la necesidad de reposo."
       },
       {
-        title: "Fallecimiento de Familiar (Art. 37.3.b bis)",
-        duracion: "2 días, ampliables a 4 si necesitas desplazarte.",
-        requisito: "Fallecimiento del cónyuge, la pareja de hecho o parientes hasta el 2º grado de consanguinidad o afinidad.",
+        title: "Fallecimiento de Familiar: Permiso por Duelo (Art. 37.3.b bis)",
+        duracion: "10 días laborables por tu cónyuge, tu pareja de hecho, tus padres o tus hijos. 3 días laborables por el resto de parientes hasta el 2º grado (suegros, yernos y nueras, abuelos, nietos, hermanos y cuñados), ampliables a 5 si necesitas desplazarte.",
+        requisito: "Fallecimiento del cónyuge, la pareja de hecho o parientes hasta el 2º grado de consanguinidad o afinidad. Puedes empezar a disfrutarlo cuando quieras dentro de las 4 semanas siguientes al fallecimiento. Tu convenio puede permitir, además, cogerlo en días sueltos dentro de esas 4 semanas.",
         documentacion: "Certificado de defunción. Para la ampliación, justificante del desplazamiento."
       },
       {
@@ -178,6 +203,28 @@ export const LICENCIAS_ET_CATEGORIES = [
         documentacion: "Justificante de asistencia expedido por el centro sanitario o el organismo competente."
       },
       {
+        id: "et-catastrofe",
+        title: "Imposibilidad de Llegar al Trabajo por Catástrofe o Riesgo Grave (Art. 37.3.g)",
+        duracion: "Hasta 4 días. Si la situación continúa, el permiso se alarga hasta que desaparezca, aunque a partir de ahí la empresa puede aplicar un ERTE por fuerza mayor.",
+        requisito: "No poder llegar a tu centro de trabajo, o circular por las vías necesarias para ir, por las recomendaciones, limitaciones o prohibiciones de desplazamiento de las autoridades, o por una situación de riesgo grave e inminente, como una catástrofe o un fenómeno meteorológico adverso. Si tu puesto lo permite, la empresa puede ponerte a teletrabajar en lugar de darte el permiso.",
+        documentacion: "Aviso de las autoridades o justificante de la situación que te impidió desplazarte."
+      },
+      {
+        id: "et-donacion",
+        title: "Donación de Órganos o Tejidos (Art. 37.3.h)",
+        duracion: "El tiempo indispensable.",
+        requisito: "Actos preparatorios de la donación de órganos o tejidos, siempre que deban hacerse dentro de tu jornada laboral.",
+        documentacion: "Justificante de asistencia expedido por el centro sanitario."
+      },
+      {
+        id: "et-ayuda-morir",
+        title: "Acompañamiento en la Prestación de Ayuda para Morir (Art. 37.3.i)",
+        duracion: "1 día: el día en que se realiza la prestación.",
+        requisito: "Haber sido designado por la persona que recibe la prestación de ayuda para morir (Ley Orgánica 3/2021, de regulación de la eutanasia) para acompañarla en ese momento.",
+        documentacion: "Justificante del centro o del equipo sanitario que realiza la prestación."
+      },
+      {
+        id: "et-fuerza-mayor",
         title: "Fuerza Mayor por Motivos Familiares Urgentes (Art. 37.9)",
         duracion: "Las horas equivalentes a un máximo de 4 días al año.",
         requisito: "Motivos familiares urgentes e imprevisibles, por enfermedad o accidente de familiares o personas convivientes, que hagan indispensable tu presencia inmediata.",
@@ -192,11 +239,12 @@ export const LICENCIAS_ET_CATEGORIES = [
     items: [
       {
         title: "Cuidado del Lactante (Art. 37.4)",
-        duracion: "Hasta que el hijo o hija cumpla 9 meses. Se extiende hasta los 12 meses, con reducción proporcional del salario a partir del noveno, si ambos progenitores lo disfrutan con la misma duración.",
-        requisito: "Puedes cogerlo de tres formas: 1 hora de ausencia al día (divisible en dos fracciones de media hora), reducción de media hora de la jornada al inicio o al final, o acumulado en jornadas completas. Desde el Real Decreto-ley 2/2024, la acumulación es un derecho individual e incondicionado.",
+        duracion: "Hasta que el hijo o hija cumpla 9 meses. Se extiende hasta los 12 meses, con reducción proporcional del salario a partir del noveno, si ambos progenitores lo disfrutan con la misma duración y régimen. En partos, adopciones o acogimientos múltiples, el permiso aumenta en proporción.",
+        requisito: "Puedes cogerlo de tres formas: 1 hora de ausencia al día (divisible en dos fracciones), reducción de media hora de la jornada, o acumulado en jornadas completas. Elegir la forma, también la acumulación, es decisión tuya. Es un derecho individual: no se puede ceder al otro progenitor.",
         documentacion: "Libro de familia o certificado de nacimiento."
       },
       {
+        id: "et-prematuro",
         title: "Nacimiento Prematuro u Hospitalización tras el Parto (Art. 37.5)",
         duracion: "1 hora al día retribuida mientras dure la hospitalización.",
         requisito: "Nacimiento prematuro u hospitalización del recién nacido después del parto. Además tienes derecho a reducir la jornada hasta 2 horas más, estas con reducción proporcional del salario.",
@@ -211,10 +259,11 @@ export const LICENCIAS_ET_CATEGORIES = [
       {
         title: "Deber Inexcusable de Carácter Público y Personal (Art. 37.3.d)",
         duracion: "El tiempo indispensable.",
-        requisito: "Comparecencia en juicio como testigo o perito, mesa electoral, jurado popular, o renovación obligatoria del DNI cuando coincida con tu jornada.",
+        requisito: "Ir a votar, comparecer en juicio como testigo o perito, formar parte de una mesa electoral o de un jurado popular, o renovar el DNI cuando sea obligatorio, siempre que coincida con tu jornada.",
         documentacion: "Citación oficial o certificado de asistencia expedido por el organismo competente."
       },
       {
+        id: "et-sindical",
         title: "Funciones Sindicales o de Representación (Art. 37.3.e y Art. 68.e)",
         duracion: "El tiempo indispensable para desempeñarlas. Los delegados de personal y los miembros del comité de empresa disponen además de un crédito de entre 15 y 40 horas mensuales retribuidas, según el tamaño de la plantilla.",
         requisito: "Desempeño de funciones sindicales o de representación del personal, como las comisiones negociadoras de convenios colectivos.",
@@ -234,6 +283,7 @@ export const LICENCIAS_ET_CATEGORIES = [
         documentacion: "Certificado de matrícula y justificante de asistencia al examen sellado por el centro de estudios."
       },
       {
+        id: "et-formacion",
         title: "Formación Profesional Vinculada al Puesto (Art. 23.3)",
         duracion: "20 horas anuales, acumulables por periodos de hasta 5 años.",
         requisito: "Formación profesional vinculada a la actividad de la empresa, para quien tenga al menos un año de antigüedad.",
@@ -243,10 +293,35 @@ export const LICENCIAS_ET_CATEGORIES = [
   }
 ];
 
+// Los permisos del Estatuto que el convenio de ANGED no recoge: le corresponden
+// igual, porque el Estatuto es el mínimo. Son los MISMOS objetos de la lista del
+// Estatuto, para que una corrección valga para las dos.
+const delEstatuto = (id) => {
+  const permiso = LICENCIAS_ET_CATEGORIES.flatMap((c) => c.items).find((i) => i.id === id);
+  if (!permiso) throw new Error(`Permiso del Estatuto desconocido: ${id}`);
+  return permiso;
+};
+
+// Lo que ve quien trabaja en una empresa de ANGED: su convenio, con los mínimos del
+// Estatuto ya aplicados, y al final lo que el convenio no trae.
+export const LICENCIAS_CATEGORIES = [
+  ...CONVENIO_ANGED,
+  {
+    id: "anged-estatuto",
+    title: "6. Otros Permisos del Estatuto de los Trabajadores",
+    subtitle: "El convenio no los recoge, pero te corresponden igual: el Estatuto es el mínimo.",
+    items: ["et-catastrofe", "et-donacion", "et-ayuda-morir", "et-fuerza-mayor", "et-prematuro", "et-sindical", "et-formacion"].map(delEstatuto),
+  },
+];
+
+// Aviso que acompaña SIEMPRE a los permisos del convenio de ANGED.
+export const LICENCIAS_ANGED_NOTA =
+  "Estos son los permisos de tu convenio con los mínimos del Estatuto de los Trabajadores ya aplicados: el convenio puede mejorarlos, pero nunca recortarlos. Donde el Estatuto te da más que el convenio, ves lo del Estatuto y te explicamos la diferencia en el propio permiso. Al final tienes los permisos del Estatuto que el convenio no recoge. Todos exigen previo aviso y justificación.";
+
 // Aviso que acompaña SIEMPRE a los permisos del Estatuto: son un suelo, no un
 // techo. Es la diferencia importante respecto a la lista del convenio de ANGED.
 export const LICENCIAS_ET_NOTA =
-  "Estos permisos son el mínimo legal que fija el Estatuto de los Trabajadores, así que te corresponden trabajes donde trabajes. El convenio colectivo de tu sector o de tu empresa puede mejorarlos o ampliarlos, pero nunca recortarlos: conviene que lo consultes, porque puede que te toque más de lo que ves aquí. Todos exigen previo aviso y justificación. Salvo los fijados en días naturales, como el matrimonio, los permisos de corta duración se cuentan en días laborables según jurisprudencia reiterada del Tribunal Supremo.";
+  "Estos permisos son el mínimo legal que fija el Estatuto de los Trabajadores, así que te corresponden trabajes donde trabajes. El convenio colectivo de tu sector o de tu empresa puede mejorarlos o ampliarlos, pero nunca recortarlos: conviene que lo consultes, porque puede que te toque más de lo que ves aquí. Todos exigen previo aviso y justificación.";
 
 export const GRADOS_CONSANGUINIDAD = [
   {

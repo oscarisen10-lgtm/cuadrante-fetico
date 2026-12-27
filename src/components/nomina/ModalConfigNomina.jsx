@@ -24,7 +24,7 @@ function CampoEuros({ id, label, valor, onChange, ayuda }) {
         <input
           id={id} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0,00"
           value={valor} onChange={(e) => onChange(e.target.value)}
-          className="w-full bg-slate-50 ring-1 ring-slate-200 p-3 pr-9 rounded-xl text-sm outline-none text-slate-800 focus:ring-2 focus:ring-emerald-500"
+          className="w-full bg-slate-50 ring-1 ring-slate-200 p-3 pr-9 rounded-xl text-sm outline-none text-slate-800 focus:ring-2 focus:ring-marca-500"
         />
         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">€</span>
       </div>
@@ -100,7 +100,7 @@ export function ModalConfigNomina({ cfg, mesEtiqueta, onGuardar, onCerrar }) {
             decirlo, se guardaría en agosto creyendo estar editando julio. */}
         <div className="flex justify-between items-start px-6 pt-6 pb-3 border-b border-slate-100 shrink-0">
           <span className="flex flex-col min-w-0">
-            <span className="text-xs font-black uppercase italic tracking-widest text-emerald-700">Configurar nómina</span>
+            <span className="text-xs font-black uppercase italic tracking-widest text-marca-700">Configurar nómina</span>
             {mesEtiqueta && (
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">{mesEtiqueta}</span>
             )}
@@ -117,7 +117,7 @@ export function ModalConfigNomina({ cfg, mesEtiqueta, onGuardar, onCerrar }) {
           <label htmlFor="cfg-grupo" className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Grupo profesional</label>
           <select
             id="cfg-grupo" value={g} onChange={(e) => setG(e.target.value)}
-            className="w-full bg-slate-50 ring-1 ring-slate-200 p-3 rounded-xl text-sm outline-none text-slate-800 focus:ring-2 focus:ring-emerald-500"
+            className="w-full bg-slate-50 ring-1 ring-slate-200 p-3 rounded-xl text-sm outline-none text-slate-800 focus:ring-2 focus:ring-marca-500"
           >
             <option value="" disabled>Selecciona tu grupo…</option>
             {GRUPOS_PROFESIONALES.map((x) => (
@@ -164,14 +164,14 @@ export function ModalConfigNomina({ cfg, mesEtiqueta, onGuardar, onCerrar }) {
               <input
                 type="text" placeholder="Nombre (ej. Nocturnidad)" maxLength={30}
                 value={x.nombre || ''} onChange={(e) => cambiarComp(i, 'nombre', e.target.value)}
-                className="flex-1 min-w-0 bg-slate-50 ring-1 ring-slate-200 p-3 rounded-xl text-sm outline-none text-slate-800 focus:ring-2 focus:ring-emerald-500"
+                className="flex-1 min-w-0 bg-slate-50 ring-1 ring-slate-200 p-3 rounded-xl text-sm outline-none text-slate-800 focus:ring-2 focus:ring-marca-500"
                 aria-label={`Nombre del complemento ${i + 1}`}
               />
               <div className="relative w-28 shrink-0">
                 <input
                   type="number" inputMode="decimal" min="0" step="0.01" placeholder="0,00"
                   value={x.importe ?? ''} onChange={(e) => cambiarComp(i, 'importe', e.target.value)}
-                  className="w-full bg-slate-50 ring-1 ring-slate-200 p-3 pr-7 rounded-xl text-sm outline-none text-slate-800 focus:ring-2 focus:ring-emerald-500"
+                  className="w-full bg-slate-50 ring-1 ring-slate-200 p-3 pr-7 rounded-xl text-sm outline-none text-slate-800 focus:ring-2 focus:ring-marca-500"
                   aria-label={`Importe del complemento ${i + 1}`}
                 />
                 <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">€</span>
@@ -206,7 +206,7 @@ export function ModalConfigNomina({ cfg, mesEtiqueta, onGuardar, onCerrar }) {
             onClick={() => setAbierto12((v) => !v)}
             className={`w-full flex items-center justify-between gap-3 text-left p-3.5 rounded-xl ring-1 transition-colors ${
               abierto12
-                ? 'bg-emerald-50 ring-emerald-200'
+                ? 'bg-marca-50 ring-marca-200'
                 : 'bg-slate-50 ring-slate-200 hover:bg-slate-100'
             }`}
             aria-expanded={abierto12}
@@ -223,7 +223,7 @@ export function ModalConfigNomina({ cfg, mesEtiqueta, onGuardar, onCerrar }) {
               </span>
             </span>
             <span className={`grid place-items-center w-7 h-7 rounded-full shrink-0 transition-all ${
-              abierto12 ? 'bg-emerald-600 text-white rotate-180' : 'bg-white text-slate-500 ring-1 ring-slate-200'
+              abierto12 ? 'bg-marca-600 text-white rotate-180' : 'bg-white text-slate-500 ring-1 ring-slate-200'
             }`}>
               <ChevronDown size={16} />
             </span>
@@ -253,7 +253,7 @@ export function ModalConfigNomina({ cfg, mesEtiqueta, onGuardar, onCerrar }) {
               <input
                 id="cfg-noct" type="number" inputMode="decimal" min="0" step="0.5" placeholder="0"
                 value={noct} onChange={(e) => setNoct(e.target.value)}
-                className="w-full bg-slate-50 ring-1 ring-slate-200 p-3 pr-9 rounded-xl text-sm outline-none text-slate-800 focus:ring-2 focus:ring-emerald-500"
+                className="w-full bg-slate-50 ring-1 ring-slate-200 p-3 pr-9 rounded-xl text-sm outline-none text-slate-800 focus:ring-2 focus:ring-marca-500"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">h</span>
             </div>
@@ -275,7 +275,7 @@ export function ModalConfigNomina({ cfg, mesEtiqueta, onGuardar, onCerrar }) {
           <button
             onClick={() => setAbiertoBajas((v) => !v)}
             className={`w-full flex items-center justify-between gap-3 text-left p-3.5 rounded-xl ring-1 transition-colors ${
-              abiertoBajas ? 'bg-emerald-50 ring-emerald-200' : 'bg-slate-50 ring-slate-200 hover:bg-slate-100'
+              abiertoBajas ? 'bg-marca-50 ring-marca-200' : 'bg-slate-50 ring-slate-200 hover:bg-slate-100'
             }`}
             aria-expanded={abiertoBajas}
             aria-controls="bloque-bajas"
@@ -291,7 +291,7 @@ export function ModalConfigNomina({ cfg, mesEtiqueta, onGuardar, onCerrar }) {
               </span>
             </span>
             <span className={`grid place-items-center w-7 h-7 rounded-full shrink-0 transition-all ${
-              abiertoBajas ? 'bg-emerald-600 text-white rotate-180' : 'bg-white text-slate-500 ring-1 ring-slate-200'
+              abiertoBajas ? 'bg-marca-600 text-white rotate-180' : 'bg-white text-slate-500 ring-1 ring-slate-200'
             }`}>
               <ChevronDown size={16} />
             </span>
@@ -309,14 +309,14 @@ export function ModalConfigNomina({ cfg, mesEtiqueta, onGuardar, onCerrar }) {
                   <div className="flex gap-2 mb-2">
                     <input
                       type="date" value={b.inicio || ''} onChange={(e) => cambiarBaja(i, 'inicio', e.target.value)}
-                      className="flex-1 min-w-0 bg-white ring-1 ring-slate-200 p-2.5 rounded-lg text-[13px] outline-none text-slate-800 focus:ring-2 focus:ring-emerald-500"
+                      className="flex-1 min-w-0 bg-white ring-1 ring-slate-200 p-2.5 rounded-lg text-[13px] outline-none text-slate-800 focus:ring-2 focus:ring-marca-500"
                       aria-label={`Fecha de inicio de la baja ${i + 1}`}
                     />
                     <div className="relative w-24 shrink-0">
                       <input
                         type="number" min="1" step="1" placeholder="días" value={b.dias ?? ''}
                         onChange={(e) => cambiarBaja(i, 'dias', e.target.value)}
-                        className="w-full bg-white ring-1 ring-slate-200 p-2.5 pr-8 rounded-lg text-[13px] outline-none text-slate-800 focus:ring-2 focus:ring-emerald-500"
+                        className="w-full bg-white ring-1 ring-slate-200 p-2.5 pr-8 rounded-lg text-[13px] outline-none text-slate-800 focus:ring-2 focus:ring-marca-500"
                         aria-label={`Días de la baja ${i + 1}`}
                       />
                       <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[13px] pointer-events-none">d</span>
@@ -331,7 +331,7 @@ export function ModalConfigNomina({ cfg, mesEtiqueta, onGuardar, onCerrar }) {
                   </div>
                   <select
                     value={b.tipo || TIPO_BAJA.COMUN} onChange={(e) => cambiarBaja(i, 'tipo', e.target.value)}
-                    className="w-full bg-white ring-1 ring-slate-200 p-2.5 rounded-lg text-[13px] outline-none text-slate-800 focus:ring-2 focus:ring-emerald-500 mb-2"
+                    className="w-full bg-white ring-1 ring-slate-200 p-2.5 rounded-lg text-[13px] outline-none text-slate-800 focus:ring-2 focus:ring-marca-500 mb-2"
                     aria-label={`Tipo de la baja ${i + 1}`}
                   >
                     <option value={TIPO_BAJA.COMUN}>Enfermedad común / accidente no laboral</option>
@@ -341,7 +341,7 @@ export function ModalConfigNomina({ cfg, mesEtiqueta, onGuardar, onCerrar }) {
                     <input
                       type="checkbox" checked={Boolean(b.hospitalizacion)}
                       onChange={(e) => cambiarBaja(i, 'hospitalizacion', e.target.checked)}
-                      className="w-4 h-4 rounded accent-emerald-600"
+                      className="w-4 h-4 rounded accent-marca-600"
                     />
                     <span className="text-[11px] text-slate-500 font-medium leading-tight">
                       Con hospitalización o cirugía <span className="text-slate-400">(entonces cobras el 100% desde el día 1)</span>
@@ -378,7 +378,7 @@ export function ModalConfigNomina({ cfg, mesEtiqueta, onGuardar, onCerrar }) {
                 id="cfg-irpf" type="number" inputMode="decimal" min="0" max={IRPF_MAXIMO} step="0.01" placeholder="0,00"
                 value={irpf} onChange={(e) => setIrpf(e.target.value)}
                 className={`w-full bg-slate-50 ring-1 p-3 pr-9 rounded-xl text-sm outline-none text-slate-800 focus:ring-2 ${
-                  irpfFueraDeRango ? 'ring-rose-300 focus:ring-rose-500' : 'ring-slate-200 focus:ring-emerald-500'
+                  irpfFueraDeRango ? 'ring-rose-300 focus:ring-rose-500' : 'ring-slate-200 focus:ring-marca-500'
                 }`}
                 aria-invalid={irpfFueraDeRango}
               />
@@ -407,7 +407,7 @@ export function ModalConfigNomina({ cfg, mesEtiqueta, onGuardar, onCerrar }) {
         </div>
 
         {gr && (
-          <div className="bg-emerald-50 rounded-xl px-3.5 py-3 mb-5">
+          <div className="bg-marca-50 rounded-xl px-3.5 py-3 mb-5">
             <p className="text-[10px] text-slate-500 font-medium leading-relaxed">
               Paga de Beneficios y de Fomento:{' '}
               <span className="font-black text-slate-700">{eur(Math.round(paga * 100) / 100)}</span> al mes cada una.
@@ -445,7 +445,7 @@ export function ModalConfigNomina({ cfg, mesEtiqueta, onGuardar, onCerrar }) {
             tipoIrpf: Number(irpf) || 0,
           })}
           disabled={!g || irpfFueraDeRango}
-          className={`w-full bg-emerald-600 text-white py-3.5 rounded-2xl font-black text-xs uppercase shadow-lg active:scale-95 transition-all ${!g || irpfFueraDeRango ? 'opacity-40' : ''}`}
+          className={`w-full bg-marca-600 text-white py-3.5 rounded-2xl font-black text-xs uppercase shadow-lg active:scale-95 transition-all ${!g || irpfFueraDeRango ? 'opacity-40' : ''}`}
         >
           {mesEtiqueta ? `Guardar ${mesEtiqueta}` : 'Guardar'}
         </button>

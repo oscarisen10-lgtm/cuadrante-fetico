@@ -6,6 +6,7 @@ import { describe, test, expect } from 'vitest';
 import { computeShiftStats } from '../../src/hooks/useShifts.js';
 import {
   NON_ANGED_COMPANIES, OTHER_COMPANY, isNamedOtherCompany, isKnownCompany, hasKnownConvenio,
+  esFueraDeAnged,
 } from '../../src/constants/config.js';
 
 // Construye el índice date -> turno igual que el hook.
@@ -260,6 +261,21 @@ describe('computeShiftStats — empresa no verificada', () => {
     // "Otra empresa" NO está en la lista: es el comodín para escribirlo a mano, y
     // de ahí depende que Ajustes enseñe el campo de texto (ver segundaColumna).
     expect(isNamedOtherCompany(OTHER_COMPANY)).toBe(false);
+  });
+
+  // La ficha del panel enseña la EMPRESA en vez de la tienda a quien está fuera de
+  // ANGED (no tiene tienda). Un perfil antiguo sin company es de ANGED: tienda.
+  test('esFueraDeAnged: empresa para los de fuera, tienda para ANGED y perfiles antiguos', () => {
+    expect(esFueraDeAnged({ company: 'Mercadona', companyVerified: false })).toBe(true);
+    expect(esFueraDeAnged({ company: 'Bar Paco', companyVerified: false })).toBe(true);
+    // Escrito a mano igual que una de ANGED, pero marcado como no verificado.
+    expect(esFueraDeAnged({ company: 'Supercor', companyVerified: false })).toBe(true);
+    // Sin la marca, decide el nombre.
+    expect(esFueraDeAnged({ company: 'Lidl' })).toBe(true);
+    expect(esFueraDeAnged({ company: 'Supercor', companyVerified: true })).toBe(false);
+    expect(esFueraDeAnged({ company: 'Supercor' })).toBe(false);
+    expect(esFueraDeAnged({ company: '' })).toBe(false);
+    expect(esFueraDeAnged({})).toBe(false);
   });
 
   test('los objetivos escritos a mano se sanean (basura, negativos y topes)', () => {

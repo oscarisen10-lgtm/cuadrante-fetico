@@ -13,7 +13,7 @@ const ICONS = {
 };
 
 const ACCENT = {
-  success: { bar: '5,150,105', chip: 'linear-gradient(180deg,#34d399,#059669)' },
+  success: { bar: '5,150,105', chip: 'linear-gradient(180deg,#3ec0c4,#16a2b3)' },
   error: { bar: '225,29,72', chip: 'linear-gradient(180deg,#fb7185,#e11d48)' },
   warning: { bar: '217,119,6', chip: 'linear-gradient(180deg,#fbbf24,#d97706)' },
   info: { bar: '2,132,199', chip: 'linear-gradient(180deg,#38bdf8,#0284c7)' },
@@ -81,7 +81,7 @@ export function ConfirmDialog() {
         <div className="mx-auto mb-4 grid place-items-center w-16 h-16 rounded-full text-white" style={{ background: 'linear-gradient(180deg,#fbbf24,#d97706)', boxShadow: '0 8px 18px rgba(217,119,6,0.45), inset 0 2px 2px rgba(255,255,255,0.55)' }}><AlertTriangle size={32}/></div>
         <p className="text-sm font-bold text-slate-700 mb-6 leading-relaxed">{msg}</p>
         <div className="flex gap-3">
-          <button onClick={() => handle(true)} className="btn3d flex-1 text-white py-3.5 rounded-2xl font-black text-xs uppercase" style={{ background: 'linear-gradient(180deg,#34d399,#059669)', boxShadow: '0 6px 14px rgba(5,150,105,0.4), inset 0 1.5px 1px rgba(255,255,255,0.45)' }}>CONFIRMAR</button>
+          <button onClick={() => handle(true)} className="btn3d flex-1 text-white py-3.5 rounded-2xl font-black text-xs uppercase" style={{ background: 'linear-gradient(180deg,#3ec0c4,#16a2b3)', boxShadow: '0 6px 14px rgba(22,162,179,0.4), inset 0 1.5px 1px rgba(255,255,255,0.45)' }}>CONFIRMAR</button>
           <button onClick={() => handle(false)} className="btn3d flex-1 text-slate-600 py-3.5 rounded-2xl font-black text-xs uppercase" style={{ background: 'linear-gradient(180deg,#f1f3f5,#e2e5e9)', boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.9), 0 2px 4px rgba(0,0,0,0.08)' }}>CANCELAR</button>
         </div>
       </div>

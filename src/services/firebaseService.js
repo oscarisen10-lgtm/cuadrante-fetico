@@ -1,12 +1,14 @@
 import { auth, db, functions } from '../firebase';
 import { httpsCallable } from "firebase/functions";
+import { esCuentaSocial, revocarAccesoApple } from './socialLogin';
 import {
   onAuthStateChanged, signOut, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, sendPasswordResetEmail
 } from "firebase/auth";
 import {
-  doc, setDoc, getDoc, updateDoc, onSnapshot, collection, addDoc, deleteDoc,
-  query, getDocs, writeBatch, orderBy, where, limit, deleteField, arrayRemove
+  doc, setDoc, getDoc, updateDoc, onSnapshot, collection,
+  query, getDocs, writeBatch, where, deleteField, arrayRemove,
+  arrayUnion, serverTimestamp
 } from "firebase/firestore";
 
 /**
@@ -209,14 +211,23 @@ export const loginUser = async (email, password) => {
 
 export const registerUser = async (email, password, profileData) => {
   const res = await withTimeout(createUserWithEmailAndPassword(auth, email, password));
+  await crearDocUsuario(res.user.uid, profileData);
+  return res;
+};
 
+/**
+ * Crea el documento users/{uid} de una cuenta nueva con el perfil del formulario de
+ * alta. Lo usan el registro con correo y el "completa tu alta" de quien entra por
+ * primera vez con Google o Apple (CompletarAlta).
+ */
+export const crearDocUsuario = async (uid, profileData) => {
   // Quien trabaja fuera de ANGED no tiene delegado de FETICO que le active la
   // cuenta: se quedaría en "pendiente" para siempre viendo solo las noticias.
   // Por eso nace ACTIVA. No es afiliación: solo desbloquea SU propio calendario,
   // no da acceso a datos de nadie. Las reglas permiten este caso concreto.
   const esOtraEmpresa = profileData.companyVerified === false;
 
-  await withTimeout(setDoc(doc(db, "users", res.user.uid), {
+  await withTimeout(setDoc(doc(db, "users", uid), {
     profile: {
       ...profileData,
       section: profileData.section || "Sin especificar"
@@ -234,8 +245,6 @@ export const registerUser = async (email, password, profileData) => {
     isBreakActive: false,
     breakStartTime: null
   }));
-
-  return res;
 };
 
 // Mientras el servidor borra la cuenta, el documento desaparece ANTES que la sesión: el
@@ -244,11 +253,18 @@ export const registerUser = async (email, password, profileData) => {
 // que acaba de pedir que se le borre todo (auditoría 25-oct-2026, H-17).
 let cuentaEnBorrado = false;
 
+/** ¿Se está borrando la cuenta ahora mismo? (useAuth: no pedir "completa tu alta"). */
+export const estaBorrandoCuenta = () => cuentaEnBorrado;
+
 // Crea el documento users/{uid} si no existe (auto-reparación de "huérfanos":
-// cuentas de Auth sin documento en Firestore). Se usa en login email, Google y Apple,
-// y al arrancar la sesión desde useAuth. Si el doc ya existe, no hace nada.
+// cuentas de Auth sin documento en Firestore). Se usa al entrar con correo y al
+// arrancar la sesión desde useAuth. Si el doc ya existe, no hace nada.
+//
+// NO con Google o Apple: esas cuentas nacen al pulsar el botón, sin formulario, y
+// rellenarles un perfil inventado (Supercor, "Centro sin definir") es justo lo que
+// pasaba en julio. Para ellas useAuth enseña el "completa tu alta" (CompletarAlta).
 export const ensureUserDoc = async (user) => {
-  if (cuentaEnBorrado) return;
+  if (cuentaEnBorrado || esCuentaSocial(user)) return;
   const userDocRef = doc(db, "users", user.uid);
   const userDoc = await getDoc(userDocRef);
   if (!userDoc.exists()) {
@@ -306,6 +322,9 @@ export const deleteUserAccount = async () => {
   // historial no siempre cabe en menos. Cortar aquí a los 20 s le enseñaría al
   // usuario un error mientras el borrado sigue corriendo y termina bien — peor que
   // no poner tope, porque le haría reintentar algo que ya está hecho.
+  // Cuenta de Apple: antes de nada, revocar el acceso (pide confirmar con Apple).
+  // Si la persona cancela esa ventana, lanza y el borrado NO empieza.
+  await revocarAccesoApple();
   const fn = httpsCallable(functions, 'deleteMyAccount');
   cuentaEnBorrado = true; // ver ensureUserDoc: que no recree el perfil a medio borrar
   try {
@@ -359,126 +378,6 @@ export const markFichado = async (uid) => {
 };
 
 /**
- * Estadísticas agregadas para el admin (recuentos, sin datos personales).
- * El backend cachea el resultado unos minutos porque recorre la colección de
- * usuarios entera; `refresh: true` fuerza el recálculo (botón de recargar).
- */
-export const fetchAdminStats = async ({ refresh = false } = {}) => {
-  return callFunction('adminStats', { refresh });
-};
-
-// --- DELEGADOS (activación de cuentas por tienda) ---
-
-/**
- * Suscripción al doc delegados/{uid} del propio usuario: si existe (y está
- * activo), la app le muestra la pestaña "Delegados" con sus tiendas autorizadas.
- * Las reglas solo permiten leer el doc propio, así que esto no expone nada.
- */
-export const subscribeToDelegado = (uid, callback) => {
-  return onSnapshot(
-    doc(db, "delegados", uid),
-    (snap) => {
-      const data = snap.exists() ? snap.data() : null;
-      callback(data && data.active !== false ? data : null);
-    },
-    () => callback(null)
-  );
-};
-
-/** Usuarios de una tienda (vía backend; valida que el delegado la tenga autorizada). */
-export const fetchStoreUsers = async (store) => {
-  const data = await callFunction('delegadoListUsers', { store });
-  return data.users || [];
-};
-
-/** Activa/desactiva la cuenta de un usuario (delegado con tienda autorizada, o admin). */
-export const setUserActiveStatus = async (uid, active) => {
-  return callFunction('delegadoSetActive', { uid, active });
-};
-
-/**
- * Expulsa a un usuario que se fue de la empresa (desaparece de las listas y
- * del censo del delegado) o lo readmite. NO borra nada: su cuenta queda activa
- * por si quiere seguir usando la app.
- */
-export const setUserExpelled = async (uid, expelled) => {
-  return callFunction('delegadoExpelUser', { uid, expelled });
-};
-
-/**
- * SOLO admin: BORRA la cuenta de otro usuario entera y sin vuelta atrás (perfil,
- * turnos, peticiones y su cuenta de Auth). Para volver a usar la app tendría que
- * registrarse de nuevo. Ver la Cloud Function `adminDeleteUser`.
- *
- * A PROPÓSITO sin el callFunction de arriba, por lo mismo que deleteUserAccount:
- * esa function declara timeoutSeconds: 300 porque el borrado de un usuario con
- * años de historial no siempre cabe en menos, y cortar aquí a los 20 s enseñaría
- * un error mientras el borrado sigue y acaba bien.
- */
-export const adminDeleteUserAccount = async (uid) => {
-  const fn = httpsCallable(functions, 'adminDeleteUser');
-  const { data } = await fn({ uid });
-  return data;
-};
-
-/**
- * SOLO admin: corta (o restaura) las noticias y sus push a un usuario. No le toca
- * la cuenta — sigue usando la app entera, pero deja de recibir el broadcast del
- * admin y los avisos de su delegado.
- */
-export const setUserNoticias = async (uid, noticias) => {
-  return callFunction('adminSetNoticias', { uid, noticias });
-};
-
-// --- CENSO (delegados) ---
-
-/**
- * Recuentos de usuarios/activos por tienda para el Censo. El backend usa
- * consultas de agregación count(): 2 lecturas por tienda, dé igual cuántos
- * usuarios tenga. Devuelve { "PINEA": { users, activos }, ... }.
- */
-export const fetchCensusCounts = async () => {
-  const data = await callFunction('delegadoCensusCounts');
-  return data.counts || {};
-};
-
-/**
- * Censo del delegado: UN doc (censos/{uid}) con los futuros usuarios apuntados
- * a mano, por tienda. 1 lectura carga todo; 1 escritura guarda cualquier cambio.
- */
-export const getCenso = async (uid) => {
-  const snap = await getDoc(doc(db, "censos", uid));
-  return snap.exists() ? (snap.data().prospects || {}) : {};
-};
-
-export const saveCenso = async (uid, prospects) => {
-  await setDoc(doc(db, "censos", uid), { prospects, updatedAt: Date.now() });
-};
-
-/** SOLO admin: nombra un delegado ({ email, stores }) o lo retira ({ email, remove: true }). */
-export const saveDelegado = async (payload) => {
-  return callFunction('adminSetDelegado', payload);
-};
-
-/**
- * SOLO admin: totales (activos, pendientes, push) y delegados con sus recuentos.
- * Cacheado en el backend unos minutos (recorre la colección de usuarios entera);
- * `refresh: true` fuerza el recálculo desde el botón de recargar del panel.
- */
-export const fetchAdminOverview = async ({ refresh = false } = {}) => {
-  return callFunction('adminOverview', { refresh });
-};
-
-/**
- * Suscribe un token FCM WEB al topic de noticias, vía backend (el SDK web no puede
- * suscribirse a topics por sí mismo). Los clientes nativos usan el plugin FCM directo.
- * Idempotente: se llama en cada arranque con permiso concedido.
- */
-export const subscribeTokenToNewsTopic = async (token) => {
-  return callFunction('subscribeToNewsTopic', { token });
-};
-
-/**
  * Cambia la tienda (y opcionalmente empresa/rango) del usuario que llama.
  *
  * ⚠️ Es la ÚNICA vía: firestore.rules ya no deja escribir profile.store desde el
@@ -491,89 +390,14 @@ export const cambiarMiTienda = async ({ store, company, rank } = {}) => {
   return callFunction('cambiarMiTienda', { store, company, rank });
 };
 
-// --- NOTICIAS ---
-
-export const subscribeToNews = (callback) => {
-  // Ordenado y acotado en servidor: evita descargar toda la colección (que crece sin
-  // límite) y re-ordenarla en el cliente en cada cambio. Requiere que cada noticia
-  // tenga `createdAt` (el alta siempre lo añade).
-  const q = query(collection(db, "noticias"), orderBy("createdAt", "desc"), limit(30));
-  return onSnapshot(q, (snapshot) => {
-    const arr = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    callback(arr);
-  });
-};
-
-export const addNews = async (newsData) => {
-  return await addDoc(collection(db, "noticias"), newsData);
-};
-
-export const deleteNews = async (id) => {
-  return await deleteDoc(doc(db, "noticias", id));
-};
-
-// --- NOTICIAS DE DELEGADO (noticiasTienda) ---
-// Colección SEPARADA de las noticias globales: cada doc lleva stores[] con las
-// tiendas destino y las reglas solo dejan leer a los usuarios de esas tiendas
-// (y al autor/admin). Las builds antiguas no leen esta colección: no les
-// aparece el feed, pero el push dirigido sí les llega (va por token directo).
-
-/** Feed del usuario: noticias de delegado dirigidas a SU tienda. */
-export const subscribeToStoreNews = (store, callback) => {
-  if (!store) { callback([]); return () => {}; }
-  const q = query(
-    collection(db, "noticiasTienda"),
-    where("stores", "array-contains", store),
-    orderBy("createdAt", "desc"),
-    limit(20)
-  );
-  return onSnapshot(
-    q,
-    (snap) => callback(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
-    // Índice aún construyéndose o sin permisos: el feed global sigue funcionando.
-    (error) => { console.warn("subscribeToStoreNews:", error?.message); callback([]); }
-  );
-};
-
-/** Noticias publicadas por el propio delegado (para su pestaña Noticias). */
-export const subscribeToMyStoreNews = (uid, callback) => {
-  const q = query(
-    collection(db, "noticiasTienda"),
-    where("authorUid", "==", uid),
-    orderBy("createdAt", "desc"),
-    limit(30)
-  );
-  return onSnapshot(
-    q,
-    (snap) => callback(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
-    (error) => { console.warn("subscribeToMyStoreNews:", error?.message); callback([]); }
-  );
-};
-
-/**
- * Reserva el id de una noticia de delegado ANTES de crearla. Hace falta porque el
- * cartel se sube a `noticias-delegado/{uid}/{noticiaId}/…`: storage.rules usa ese id
- * para comprobar contra Firestore que la tienda de quien mira está entre las tiendas
- * destino. Sin reservar el id antes, no habría carpeta a la que subir la imagen.
- * No escribe nada: doc() sin datos solo genera una referencia con id.
- */
-export const nuevaNoticiaTiendaRef = () => doc(collection(db, "noticiasTienda"));
-
-/** Publica una noticia de delegado. Con sendPush:true, el backend la envía por
- *  push SOLO a los usuarios de las tiendas destino (ver sendStoreNews).
- *  Si se pasa `ref` (de nuevaNoticiaTiendaRef), la noticia se crea con ESE id —
- *  el mismo que se usó en la ruta del cartel. */
-export const addStoreNews = async (newsData, ref = null) => {
-  if (ref) {
-    await setDoc(ref, newsData);
-    return ref;
-  }
-  return await addDoc(collection(db, "noticiasTienda"), newsData);
-};
-
-export const deleteStoreNews = async (id) => {
-  return await deleteDoc(doc(db, "noticiasTienda", id));
-};
+// --- DELEGADOS / NOTICIAS / CENSO / ADMIN ANTIGUO ---
+// Eliminado del cliente (15-dic-2026), porque ninguna pantalla las llamaba ya:
+// fetchAdminStats, subscribeToDelegado, fetchStoreUsers, setUserActiveStatus,
+// setUserExpelled, adminDeleteUserAccount, setUserNoticias, fetchCensusCounts,
+// getCenso, saveCenso, saveDelegado, fetchAdminOverview, subscribeTokenToNewsTopic,
+// subscribeToNews, addNews, deleteNews, subscribeToStoreNews, subscribeToMyStoreNews,
+// nuevaNoticiaTiendaRef, addStoreNews y deleteStoreNews. Las callables, las reglas y
+// las colecciones siguen en el servidor: la 3.14 de las tiendas las usa. Ver historial git.
 
 // --- LICENCIAS ---
 // (La colección `licencias` de Firestore ya no se usa: el contenido de permisos se
@@ -591,3 +415,81 @@ export const deleteStoreNews = async (id) => {
 // Eliminada del proyecto (17-jul-2026): se quitaron los 31 minijuegos, la vista,
 // la función submitArenaScore, las reglas de leaderboards y las dependencias 3D
 // (three/@react-three). La colección leaderboards se purgó de Firestore.
+
+// ── Empresas que añade el admin (config/empresas) ────────────────────────────
+// Un solo documento con la lista: lo lee cualquiera, también antes de registrarse
+// (el desplegable del alta), y solo lo escribe el admin (firestore.rules). Si no se
+// puede leer (sin conexión, o reglas aún sin desplegar) se sigue con la lista fija.
+const DOC_EMPRESAS = () => doc(db, "config", "empresas");
+
+export const leerEmpresasAnadidas = async () => {
+  try {
+    const snap = await withTimeout(getDoc(DOC_EMPRESAS()), 8000);
+    const lista = snap.exists() ? snap.data().otras : [];
+    return Array.isArray(lista) ? lista.filter((n) => typeof n === "string" && n.trim()) : [];
+  } catch (e) {
+    console.warn("No se pudo leer la lista de empresas:", e?.message);
+    return [];
+  }
+};
+
+/**
+ * Añade una empresa a la lista (admin). Si se pasan `uids`, a esos usuarios se les
+ * guarda la empresa con el nombre de la lista: quien escribió "mercadona sa" pasa a
+ * tener "Mercadona", y deja de salir como pendiente. Van en lotes de 400 (el máximo
+ * de un lote de Firestore es 500).
+ */
+export const anadirEmpresaALista = async (nombre, uids = []) => {
+  await setDoc(DOC_EMPRESAS(), { otras: arrayUnion(nombre), actualizado: serverTimestamp() }, { merge: true });
+  for (let i = 0; i < uids.length; i += 400) {
+    const lote = writeBatch(db);
+    uids.slice(i, i + 400).forEach((uid) => lote.update(doc(db, "users", uid), { "profile.company": nombre }));
+    await lote.commit();
+  }
+};
+
+/** Quita una empresa de la lista (admin). Los perfiles que la tienen no se tocan. */
+export const quitarEmpresaDeLista = (nombre) =>
+  setDoc(DOC_EMPRESAS(), { otras: arrayRemove(nombre), actualizado: serverTimestamp() }, { merge: true });
+
+/**
+ * Todos los usuarios, para el modo admin (Usuarios y Empresas). Pasa por la function
+ * delegadoListUsers con "__ALL__", que con la marca de admin devuelve a todos con
+ * SOLO los campos del panel: los documentos antiguos llevan los turnos dentro y
+ * descargarlos enteros desde el móvil serían megas. Hasta 2 minutos: recorre la
+ * colección entera.
+ */
+export const fetchTodosLosUsuarios = async () => {
+  const data = await callFunction('delegadoListUsers', { store: '__ALL__' }, 120000);
+  return data.users || [];
+};
+
+/**
+ * Ficha de un usuario para el admin: su documento (perfil completo, con fecha de
+ * alta, objetivos a mano y jornada) y sus turnos del año `anio`. firestore.rules
+ * solo se lo deja leer al propio usuario y al admin.
+ */
+export const cargarFichaUsuario = async (uid, anio) => {
+  const [snap, meses] = await Promise.all([
+    withTimeout(getDoc(doc(db, "users", uid))),
+    withTimeout(getDocs(query(
+      collection(db, "users", uid, "shiftMonths"),
+      where("month", ">=", `${anio}-01`),
+      where("month", "<=", `${anio}-12`)
+    ))),
+  ]);
+  if (!snap.exists()) return null;
+  const data = snap.data();
+  const shifts = [];
+  meses.docs.forEach((d) => {
+    const { month, days } = d.data() || {};
+    if (!month || !days) return;
+    Object.keys(days).forEach((dd) => shifts.push({ date: `${month}-${dd}`, ...days[dd] }));
+  });
+  return {
+    uid,
+    profile: { ...(data.profile || {}), uid },
+    altaEnLaApp: typeof data.membership?.createdAt === 'number' ? data.membership.createdAt : null,
+    shifts,
+  };
+};

@@ -6,7 +6,7 @@ import { hapticMedium } from '../utils/haptics';
 
 export const TrackerView = React.memo(function TrackerView({ 
   activeShift, isBreakActive, workTimeAccumulated, breakStartTime,
-  showBreakFinishedMsg, settings, cerrarTurno, toggleDescanso, iniciarTurno 
+  showBreakFinishedMsg, settings, saveToCloud, cerrarTurno, toggleDescanso, iniciarTurno
 }) {
   const [elapsed, setElapsed] = useState(0);
   const [breakTimeLeft, setBreakTimeLeft] = useState(settings?.breakDuration * 60 || 0);
@@ -41,8 +41,8 @@ export const TrackerView = React.memo(function TrackerView({
       {/* data-tour: puntos que ilumina el tutorial (ver constants/screenTips) */}
       <div data-tour="fichar-contador" className="text-center">
         <div className={`text-7xl font-black tracking-tighter font-mono tabular-nums leading-tight ${isBreakActive ? 'text-slate-300' : 'text-slate-800'}`} style={!isBreakActive ? { textShadow: '0 2px 4px rgba(0,0,0,0.08)' } : {}}>{formatTime(elapsed || 0)}</div>
-        <div className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest" style={{ background: activeShift ? (isBreakActive ? 'rgba(100,116,139,0.12)' : 'rgba(5,150,105,0.12)') : 'rgba(148,163,184,0.12)', color: activeShift ? (isBreakActive ? '#475569' : '#059669') : '#94a3b8' }}>
-          <span className="w-1.5 h-1.5 rounded-full" style={{ background: activeShift ? (isBreakActive ? '#64748b' : '#059669') : '#94a3b8', boxShadow: activeShift && !isBreakActive ? '0 0 6px #059669' : 'none' }} />
+        <div className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest" style={{ background: activeShift ? (isBreakActive ? 'rgba(100,116,139,0.12)' : 'rgba(22,162,179,0.12)') : 'rgba(148,163,184,0.12)', color: activeShift ? (isBreakActive ? '#475569' : '#16a2b3') : '#94a3b8' }}>
+          <span className="w-1.5 h-1.5 rounded-full" style={{ background: activeShift ? (isBreakActive ? '#64748b' : '#16a2b3') : '#94a3b8', boxShadow: activeShift && !isBreakActive ? '0 0 6px #16a2b3' : 'none' }} />
           {activeShift ? (isBreakActive ? 'Descanso activo' : 'Jornada en curso') : 'Reloj parado'}
         </div>
       </div>
@@ -62,10 +62,10 @@ export const TrackerView = React.memo(function TrackerView({
         }}
         className="btn3d relative w-44 h-44 rounded-full flex flex-col items-center justify-center shrink-0"
         style={{
-          background: activeShift ? 'linear-gradient(180deg,#fb7185,#e11d48 58%,#be123c)' : 'linear-gradient(180deg,#34d399,#059669 58%,#047857)',
+          background: activeShift ? 'linear-gradient(180deg,#fb7185,#e11d48 58%,#be123c)' : 'linear-gradient(180deg,#3ec0c4,#16a2b3 58%,#0e7f8f)',
           boxShadow: activeShift
             ? '0 18px 38px rgba(225,29,72,0.5), inset 0 5px 7px rgba(255,255,255,0.45), inset 0 -12px 22px rgba(159,18,57,0.5)'
-            : '0 18px 38px rgba(5,150,105,0.5), inset 0 5px 7px rgba(255,255,255,0.45), inset 0 -12px 22px rgba(4,120,87,0.5)',
+            : '0 18px 38px rgba(22,162,179,0.5), inset 0 5px 7px rgba(255,255,255,0.45), inset 0 -12px 22px rgba(14,127,143,0.5)',
         }}
       >
         <span className="absolute -inset-2 rounded-full pointer-events-none" style={{ border: '2px solid rgba(255,255,255,0.28)' }} />
@@ -78,11 +78,11 @@ export const TrackerView = React.memo(function TrackerView({
           está siempre, para que el tutorial tenga algo que iluminar en los dos casos. */}
       <div data-tour="fichar-descanso" className="w-full flex justify-center pb-4">
           {activeShift ? (
-            <div className="w-full max-w-[230px] p-5 rounded-3xl space-y-4" style={{ background: 'linear-gradient(180deg,#ecfdf5,#d1fae5)', border: '1px solid rgba(16,185,129,0.2)', boxShadow: '0 10px 22px -10px rgba(5,150,105,0.32), inset 0 1.5px 1px rgba(255,255,255,0.85)' }}>
+            <div className="w-full max-w-[230px] p-5 rounded-3xl space-y-4" style={{ background: 'linear-gradient(180deg,#ecf9f8,#cdeff0)', border: '1px solid rgba(31,175,187,0.2)', boxShadow: '0 10px 22px -10px rgba(22,162,179,0.32), inset 0 1.5px 1px rgba(255,255,255,0.85)' }}>
               {isBreakActive && (
                 <div className="text-center">
-                  <div className={`text-4xl font-black leading-none font-mono tabular-nums ${showBreakFinishedMsg ? 'text-rose-600 animate-pulse' : 'text-emerald-600'}`}>{formatCountdown(breakTimeLeft)}</div>
-                  <p className="text-[10px] font-bold text-emerald-400 uppercase mt-1 tracking-widest">{showBreakFinishedMsg ? '¡TIEMPO AGOTADO!' : 'Restante'}</p>
+                  <div className={`text-4xl font-black leading-none font-mono tabular-nums ${showBreakFinishedMsg ? 'text-rose-600 animate-pulse' : 'text-marca-600'}`}>{formatCountdown(breakTimeLeft)}</div>
+                  <p className="text-[10px] font-bold text-marca-400 uppercase mt-1 tracking-widest">{showBreakFinishedMsg ? '¡TIEMPO AGOTADO!' : 'Restante'}</p>
                 </div>
               )}
               <button
@@ -92,7 +92,7 @@ export const TrackerView = React.memo(function TrackerView({
                   ? { background: 'linear-gradient(180deg,#fb7185,#e11d48)', boxShadow: '0 6px 14px rgba(225,29,72,0.4), inset 0 1.5px 1px rgba(255,255,255,0.4)' }
                   : isBreakActive
                   ? { background: 'linear-gradient(180deg,#475569,#1e293b)', boxShadow: '0 6px 14px rgba(15,23,42,0.4), inset 0 1.5px 1px rgba(255,255,255,0.22)' }
-                  : { background: 'linear-gradient(180deg,#6ee7b7,#10b981)', color: '#065f46', boxShadow: '0 6px 14px rgba(16,185,129,0.35), inset 0 1.5px 1px rgba(255,255,255,0.55)' }}
+                  : { background: 'linear-gradient(180deg,#6fd0d3,#1fafbb)', color: '#0a6573', boxShadow: '0 6px 14px rgba(31,175,187,0.35), inset 0 1.5px 1px rgba(255,255,255,0.55)' }}
               >
                 {isBreakActive ? <><Timer size={16} /> Volver</> : <><Coffee size={16} /> Descanso {settings?.breakDuration}m</>}
               </button>
@@ -103,6 +103,20 @@ export const TrackerView = React.memo(function TrackerView({
             </div>
           )}
       </div>
+
+      {/* Minutos de descanso (antes en Ajustes). Se oculta con la pausa en marcha:
+          cambiarla a mitad de la cuenta atrás movería el aviso de fin y confundiría. */}
+      {!isBreakActive && (
+        <div data-tour="fichar-minutos" className="w-full max-w-[300px] flex flex-col gap-2.5 pb-4">
+          <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">Minutos de descanso</span>
+          <div className="grid grid-cols-5 gap-2">
+            {[15, 20, 30, 45, 60].map(m => (
+              <button key={m} onClick={() => saveToCloud({ settings: { ...settings, breakDuration: m } })}
+                className={`py-3 rounded-xl text-xs font-black transition-all active:scale-95 ${settings?.breakDuration === m ? 'bg-gradient-to-b from-marca-500 to-marca-700 text-white scale-105 shadow-[0_4px_10px_rgba(22,162,179,0.4)]' : 'bg-white text-slate-500 ring-1 ring-slate-200 hover:text-slate-700'}`}>{m}m</button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 });

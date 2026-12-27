@@ -148,7 +148,7 @@
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
 			</array>
 		</dict>
-		<!-- Plataforma, versión, última actividad y si usa Fichar (panel del admin). -->
+		<!-- Plataforma, versión, última actividad, si usa Fichar y qué plan elige (panel del admin). -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeProductInteraction</string>

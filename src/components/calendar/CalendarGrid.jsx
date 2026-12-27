@@ -120,7 +120,7 @@ export const DayCell = memo(function DayCell({ d, targetYear, targetMonth, shift
   return (
     <button 
       onClick={() => onDayClick(dStr)} 
-      className={`flex flex-col items-center justify-center rounded-xl font-bold relative transition-all active:scale-95 ${isSelected ? 'ring-4 ring-emerald-400 bg-white scale-90 z-10 shadow-lg' : style} ${isDayHoliday && !isSelected ? 'ring-2 ring-slate-300 ring-inset' : ''} ${isToday && !isSelected ? 'ring-2 ring-emerald-500' : ''} h-11 sm:h-12 w-full text-[11px]`}
+      className={`flex flex-col items-center justify-center rounded-xl font-bold relative transition-all active:scale-95 ${isSelected ? 'ring-4 ring-marca-400 bg-white scale-90 z-10 shadow-lg' : style} ${isDayHoliday && !isSelected ? 'ring-2 ring-slate-300 ring-inset' : ''} ${isToday && !isSelected ? 'ring-2 ring-marca-500' : ''} h-11 sm:h-12 w-full text-[11px]`}
       style={isSelected ? {} : { ...(isRest ? {} : inlineStyle), boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.55), 0 1px 3px rgba(15,23,42,0.09)' }}
       aria-label={`Día ${d}, ${label || 'sin registro'}. ${isSelected ? 'Seleccionado' : ''}`}
       aria-pressed={isSelected}

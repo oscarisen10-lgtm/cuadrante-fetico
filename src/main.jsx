@@ -5,6 +5,7 @@ import './index.css'
 import App from './App.jsx'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { iniciarTamanoLetraDelSistema } from './services/tamanoLetra'
+import { darDeBajaNoticias } from './services/bajaNoticias'
 
 // Accesibilidad: respeta el tamaño de letra que la persona tiene puesto en su móvil,
 // con un tope del 130% (ver services/tamanoLetra.js). En la web no hace nada.
@@ -28,6 +29,9 @@ iniciarTamanoLetraDelSistema();
 setTimeout(() => {
   SplashScreen.hide().catch(() => {});
 }, 12000);
+
+// Cuando el arranque ya ha pasado: no corre prisa y no debe competir con él.
+setTimeout(darDeBajaNoticias, 15000);
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

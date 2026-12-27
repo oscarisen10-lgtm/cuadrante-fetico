@@ -3,6 +3,7 @@
 // y que un día normal no es festivo. No necesita red ni Firebase. npm test
 import { describe, test, expect } from 'vitest';
 import { getHolidayName, isHoliday } from '../../src/utils/holidayUtils.js';
+import { STORES, getFestivosLocales } from '../../src/constants/stores.js';
 
 describe('getHolidayName / isHoliday', () => {
   test('reconoce un festivo común (Epifanía, 6 de enero)', () => {
@@ -60,5 +61,64 @@ describe('festivos según la empresa', () => {
   test('escribir a mano el nombre de una tienda real no cuela sus festivos locales', () => {
     const listillo = { company: 'Mercadona', companyVerified: false, store: 'MIRASIERRA' };
     expect(getHolidayName('2026-05-15', listillo)).toBeNull();
+  });
+});
+
+// Los festivos van POR AÑO. Hasta la 3.14 había una sola lista "MM-DD" (la de 2026)
+// que se aplicaba a todos los años: en 2027 habría pintado la Semana Santa de 2026.
+describe('festivos por año', () => {
+  const ANGED = { company: 'Supercor', rank: 'Personal de fresco', store: 'MIRASIERRA' }; // Madrid capital
+  const OTRA = { company: 'Mercadona', companyVerified: false, store: '' };
+  // Una tienda de ANGED fuera de Madrid capital (Getafe).
+  const GETAFE = { company: 'ECI', rank: 'Personal de cobro', store: 'El Corte Inglés El Bercial' };
+
+  test('2027 en Madrid: decreto 82/2026 (Semana Santa, San José, traslado de agosto)', () => {
+    expect(getHolidayName('2027-03-19', ANGED)).toBe('San José');
+    expect(getHolidayName('2027-03-25', ANGED)).toBe('Jueves Santo');
+    expect(getHolidayName('2027-03-26', ANGED)).toBe('Viernes Santo');
+    expect(getHolidayName('2027-08-16', ANGED)).toBe('Traslado de la Asunción de la Virgen');
+    expect(getHolidayName('2027-11-01', ANGED)).toBe('Día de Todos los Santos');
+  });
+
+  test('2027 ya no arrastra las fechas de 2026', () => {
+    ['2027-04-02', '2027-04-03', '2027-11-02', '2027-12-07'].forEach((d) => {
+      expect(isHoliday(d, ANGED)).toBe(false);
+    });
+    // El 2 de mayo de 2027 cae en domingo y no se traslada.
+    expect(getHolidayName('2027-05-02', ANGED)).toBeNull();
+  });
+
+  test('2027 fuera de ANGED: solo los nueve de toda España (BOE)', () => {
+    expect(getHolidayName('2027-03-26', OTRA)).toBe('Viernes Santo');
+    expect(isHoliday('2027-03-25', OTRA)).toBe(false); // Jueves Santo: no en todas
+    expect(isHoliday('2027-03-19', OTRA)).toBe(false); // San José: autonómico
+    expect(isHoliday('2027-08-16', OTRA)).toBe(false); // traslado de Madrid
+  });
+
+  test('2027 locales (BOCM 14-dic-2026): Madrid capital y Getafe', () => {
+    expect(getHolidayName('2027-05-15', ANGED)).toBe('San Isidro');
+    expect(getHolidayName('2027-11-09', ANGED)).toBe('Ntra. Sra. de la Almudena');
+    // Getafe: Ascensión y Lunes de Pentecostés, que se mueven con la Pascua (28-mar-2027).
+    expect(getHolidayName('2027-05-06', GETAFE)).toBe('Ascensión');
+    expect(getHolidayName('2027-05-17', GETAFE)).toBe('Lunes de Pentecostés');
+    // Las fechas de 2026 no se arrastran a 2027.
+    expect(isHoliday('2027-05-14', GETAFE)).toBe(false);
+    expect(isHoliday('2027-05-25', GETAFE)).toBe(false);
+    // Y los comunes de Madrid también los tiene.
+    expect(getHolidayName('2027-03-19', GETAFE)).toBe('San José');
+  });
+
+  test('2027: todo municipio con tienda tiene sus dos festivos locales', () => {
+    const ciudades = [...new Set(STORES.map((s) => s.city))];
+    ciudades.forEach((ciudad) => {
+      expect(Object.keys(getFestivosLocales(ciudad, 2027) || {}), ciudad).toHaveLength(2);
+    });
+  });
+
+  test('un año sin tabla usa los nacionales calculados (Viernes Santo incluido)', () => {
+    // Pascua 2028: 16 de abril → Viernes Santo el 14.
+    expect(getHolidayName('2028-04-14', ANGED)).toBe('Viernes Santo');
+    expect(getHolidayName('2028-12-25', OTRA)).toBe('Natividad del Señor');
+    expect(isHoliday('2028-03-26', ANGED)).toBe(false);
   });
 });

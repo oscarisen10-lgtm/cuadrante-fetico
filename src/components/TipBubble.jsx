@@ -54,10 +54,10 @@ export function TipBubble({ tip, onDismiss }) {
     const calcular = () => all.filter((s) => !s.optional || (s.target && document.querySelector(s.target)));
     setSteps(calcular());
 
-    // Hay pantallas que traen su contenido del servidor y tardan: el Censo del
-    // delegado no tiene tarjetas de tienda hasta que responde la red, así que al
-    // abrirse el aviso ese paso parecía no existir y se caía. Se vuelve a mirar un
-    // par de veces por si aparece algo que al principio no estaba.
+    // Hay pantallas que traen su contenido del servidor y tardan: sus tarjetas no
+    // existen hasta que responde la red (pasaba con el Censo del delegado, ya
+    // retirado), así que al abrirse el aviso ese paso parecía no existir y se caía.
+    // Se vuelve a mirar un par de veces por si aparece algo que al principio no estaba.
     //
     // Solo se acepta el cambio mientras el usuario sigue en el PRIMER paso: un
     // paso que reaparece se coloca en su sitio del guion, y si ya hubiera avanzado
@@ -162,7 +162,7 @@ export function TipBubble({ tip, onDismiss }) {
   // `null` = aún sin decidir qué pasos hay (un frame); vacío = nada que enseñar.
   if (list.length === 0) return null;
 
-  const DIM = 'rgba(2,20,15,0.74)';
+  const DIM = 'rgba(2,20,24,0.74)';
 
   // Colocación del bocadillo. Se mide su alto real (abajo, con cardRef) en vez de
   // suponerlo, porque de eso depende que quepa: se pone debajo de lo iluminado si
@@ -206,7 +206,7 @@ export function TipBubble({ tip, onDismiss }) {
           className="fixed rounded-2xl pointer-events-none transition-all duration-300"
           style={{
             left: target.left, top: target.top, width: target.width, height: target.height,
-            boxShadow: `0 0 0 9999px ${DIM}, 0 0 0 3px rgba(52,211,153,0.9)`,
+            boxShadow: `0 0 0 9999px ${DIM}, 0 0 0 3px rgba(62,192,196,0.9)`,
           }}
           aria-hidden="true"
         />
@@ -219,7 +219,7 @@ export function TipBubble({ tip, onDismiss }) {
         <div
           ref={cardRef}
           className="relative max-w-md sm:max-w-lg mx-auto rounded-[1.75rem] p-5"
-          style={{ background: 'linear-gradient(180deg,#ffffff,#f6f8fa)', boxShadow: '0 24px 60px rgba(0,0,0,0.45), inset 0 1.5px 1px rgba(255,255,255,0.9)', border: '1px solid rgba(16,185,129,0.2)' }}
+          style={{ background: 'linear-gradient(180deg,#ffffff,#f6f8fa)', boxShadow: '0 24px 60px rgba(0,0,0,0.45), inset 0 1.5px 1px rgba(255,255,255,0.9)', border: '1px solid rgba(31,175,187,0.2)' }}
         >
           {/* Pico apuntando a lo iluminado, arriba o abajo según dónde se haya puesto */}
           {showArrow && (
@@ -228,8 +228,8 @@ export function TipBubble({ tip, onDismiss }) {
               style={{
                 left: `clamp(20px, ${target.left + target.width / 2 - bubbleLeft - 8}px, calc(100% - 36px))`,
                 ...(placeBelow
-                  ? { top: -8, background: '#ffffff', borderLeft: '1px solid rgba(16,185,129,0.2)', borderTop: '1px solid rgba(16,185,129,0.2)' }
-                  : { bottom: -8, background: '#f6f8fa', borderRight: '1px solid rgba(16,185,129,0.2)', borderBottom: '1px solid rgba(16,185,129,0.2)' }),
+                  ? { top: -8, background: '#ffffff', borderLeft: '1px solid rgba(31,175,187,0.2)', borderTop: '1px solid rgba(31,175,187,0.2)' }
+                  : { bottom: -8, background: '#f6f8fa', borderRight: '1px solid rgba(31,175,187,0.2)', borderBottom: '1px solid rgba(31,175,187,0.2)' }),
               }}
               aria-hidden="true"
             />
@@ -240,7 +240,7 @@ export function TipBubble({ tip, onDismiss }) {
               {tip.icon && (
                 <span
                   className="grid place-items-center w-9 h-9 rounded-xl text-white shrink-0"
-                  style={{ background: 'linear-gradient(180deg,#34d399,#059669)', boxShadow: '0 5px 12px rgba(5,150,105,0.4), inset 0 1px 1px rgba(255,255,255,0.5)' }}
+                  style={{ background: 'linear-gradient(180deg,#3ec0c4,#16a2b3)', boxShadow: '0 5px 12px rgba(22,162,179,0.4), inset 0 1px 1px rgba(255,255,255,0.5)' }}
                   aria-hidden="true"
                 >
                   {tip.icon}
@@ -269,7 +269,7 @@ export function TipBubble({ tip, onDismiss }) {
                     className="rounded-full transition-all duration-300"
                     style={{
                       width: i === index ? 18 : 6, height: 6,
-                      background: i === index ? 'linear-gradient(90deg,#34d399,#059669)' : i < index ? '#a7f3d0' : '#e2e8f0',
+                      background: i === index ? 'linear-gradient(90deg,#3ec0c4,#16a2b3)' : i < index ? '#a3e2e2' : '#e2e8f0',
                     }}
                   />
                 ))}
@@ -289,7 +289,7 @@ export function TipBubble({ tip, onDismiss }) {
               <button
                 onClick={next}
                 className={`btn3d py-3.5 rounded-2xl text-white font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-1.5 ${list.length > 1 ? 'px-5' : 'flex-1 w-full'}`}
-                style={{ background: 'linear-gradient(180deg,#34d399,#059669)', boxShadow: '0 8px 18px rgba(5,150,105,0.4), inset 0 1.5px 1px rgba(255,255,255,0.45)' }}
+                style={{ background: 'linear-gradient(180deg,#3ec0c4,#16a2b3)', boxShadow: '0 8px 18px rgba(22,162,179,0.4), inset 0 1.5px 1px rgba(255,255,255,0.45)' }}
               >
                 {isLast ? (tip.cta || 'Entendido') : 'Siguiente'} <ArrowRight size={14} />
               </button>

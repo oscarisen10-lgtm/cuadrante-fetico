@@ -23,7 +23,7 @@ export function ActivationGateModal({ onClose }) {
       >
         <div
           className="mx-auto mb-4 grid place-items-center w-16 h-16 rounded-full"
-          style={{ background: 'linear-gradient(180deg,#f1f3f5,#e2e5e9)', boxShadow: 'inset 0 2px 3px rgba(255,255,255,0.9), 0 8px 18px rgba(15,40,30,0.14)' }}
+          style={{ background: 'linear-gradient(180deg,#f1f3f5,#e2e5e9)', boxShadow: 'inset 0 2px 3px rgba(255,255,255,0.9), 0 8px 18px rgba(10,40,46,0.14)' }}
           aria-hidden="true"
         >
           <Lock size={30} className="text-slate-400" />
@@ -40,7 +40,7 @@ export function ActivationGateModal({ onClose }) {
         <button
           onClick={onClose}
           className="btn3d w-full text-white font-black py-3.5 rounded-2xl uppercase text-xs"
-          style={{ background: 'linear-gradient(180deg,#34d399,#059669)', boxShadow: '0 8px 18px rgba(5,150,105,0.4), inset 0 1.5px 1px rgba(255,255,255,0.45)' }}
+          style={{ background: 'linear-gradient(180deg,#3ec0c4,#16a2b3)', boxShadow: '0 8px 18px rgba(22,162,179,0.4), inset 0 1.5px 1px rgba(255,255,255,0.45)' }}
         >
           Entendido
         </button>

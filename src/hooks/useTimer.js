@@ -38,7 +38,7 @@ async function scheduleBreakNotification(breakDurationMinutes) {
         schedule: { at: triggerDate },
         sound: 'default',
         smallIcon: 'ic_stat_icon_config_sample',
-        iconColor: '#059669',
+        iconColor: '#16a2b3',
       }],
     });
     console.log(`[LocalNotif] Programada para dentro de ${breakDurationMinutes} min`);

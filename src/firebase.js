@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getAuth, initializeAuth, indexedDBLocalPersistence } from "firebase/auth";
+import { getAuth, initializeAuth, indexedDBLocalPersistence, connectAuthEmulator } from "firebase/auth";
 import {
   initializeFirestore,
   memoryLocalCache,
@@ -7,10 +7,9 @@ import {
   persistentMultipleTabManager,
   disableNetwork,
   enableNetwork,
+  connectFirestoreEmulator,
 } from "firebase/firestore";
-import { getMessaging } from "firebase/messaging";
-import { getStorage } from "firebase/storage";
-import { getFunctions } from "firebase/functions";
+import { getFunctions, connectFunctionsEmulator } from "firebase/functions";
 import { Capacitor } from "@capacitor/core";
 
 const firebaseConfig = {
@@ -163,30 +162,22 @@ export const reconnectFirestore = async () => {
   reconectando = false;
 };
 
-// Firebase Messaging solo funciona en navegadores con Service Worker.
-// iOS WKWebView (Capacitor nativo) NO lo soporta, así que getMessaging() lanzaría
-// un error fatal y dejaría la pantalla en blanco al arrancar.
-let _messaging = null;
-try {
-  if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-    _messaging = getMessaging(app);
-  }
-} catch (e) {
-  console.warn('Firebase Messaging not available:', e.message);
-}
-export const messaging = _messaging;
-
-export const storage = getStorage(app);
+// Messaging (push web) y Storage se quitaron el 15-dic-2026: solo los usaban las
+// pantallas de noticias y delegados, ya retiradas, y al crearse aquí se cargaban
+// al arrancar para TODOS. Si vuelven, que los cree el módulo que los use, con
+// import() dinámico, no este fichero.
 
 // Las callable se invocan por nombre + REGIÓN. El backend corre en europe-west1
 // (junto a Firestore eur3 y a los usuarios); esta instancia es la que debe usarse
 // para todas las funciones nuevas.
 export const functions = getFunctions(app, "europe-west1");
 
-// Clave VAPID para Web Push. Se obtiene en Firebase Console > Configuración del proyecto
-// > Cloud Messaging > Certificados push web, y se define en .env como
-// VITE_FIREBASE_VAPID_KEY. Sin ella, getToken() falla en web (el push nativo no la usa).
-export const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY;
-if (!isNative && !VAPID_KEY) {
-  console.warn('[FCM] VITE_FIREBASE_VAPID_KEY no configurada: las notificaciones web no funcionarán.');
+// Emuladores locales, para probar sin tocar datos reales (p. ej. el modo admin con
+// una cuenta de prueba). Solo con `npm run dev -- --mode emuladores` y un
+// .env.emuladores con VITE_EMULADORES=1 y VITE_FIREBASE_PROJECT_ID=demo-…:
+// import.meta.env.DEV es false en cualquier build, así que nunca llega a las tiendas.
+if (import.meta.env.DEV && import.meta.env.VITE_EMULADORES === '1') {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  connectFunctionsEmulator(functions, '127.0.0.1', 5001);
 }

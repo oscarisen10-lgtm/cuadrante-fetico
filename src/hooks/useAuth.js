@@ -5,16 +5,18 @@ import {
   subscribeToAuth,
   subscribeToUserDoc,
   subscribeToShiftMonths,
-  subscribeToDelegado,
   saveUserData,
   saveShiftsBatch,
   deleteShiftsBatch,
   migrateShiftsToMonths,
   logoutUser,
   ensureUserDoc,
+  estaBorrandoCuenta,
   recordAppOpen
 } from '../services/firebaseService';
+import { esCuentaSocial } from '../services/socialLogin';
 import { toast } from '../services/toastBus';
+import { mesInicioVentana } from '../utils/periodos';
 
 // Cada cuánto se refresca el sello de "última actividad". Con 12h, el contador de
 // usuarios activos de los últimos 7 días es exacto a nivel de día y cada usuario
@@ -48,10 +50,16 @@ export const useAuth = () => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Sistema de delegados: cuenta activada (membership AUSENTE = usuario anterior
-  // al sistema → activo) y doc de delegado (null si este usuario no lo es).
-  const [isActive, setIsActive] = useState(true);
-  const [delegado, setDelegado] = useState(null);
+  // Ha entrado con Google o Apple por primera vez y aún no tiene perfil: falta
+  // decir su empresa, rango y tienda (App enseña CompletarAlta). Mientras tanto
+  // `user` sigue a null y la app funciona como sin cuenta por debajo.
+  // { uid, email, nombre } o null.
+  const [altaPendiente, setAltaPendiente] = useState(null);
+
+  // ¿Ha llegado ya la primera tanda de turnos de la nube? Hace falta para pasar a la
+  // cuenta lo apuntado sin cuenta en este móvil sin pisar ni duplicar ningún día:
+  // hasta que no se sabe qué hay en la nube, no se puede saber qué falta.
+  const [shiftsLoaded, setShiftsLoaded] = useState(false);
 
   // App State managed in the cloud
   const [settings, setSettings] = useState({ notifications: true, breakDuration: 15 });
@@ -80,7 +88,6 @@ export const useAuth = () => {
   useEffect(() => {
     let unsubUserDoc = null;
     let unsubShifts = null;
-    let unsubDelegado = null;
 
     // Safety timeout: if loading doesn't resolve in 10s, force it.
     // This covers the edge case where onSnapshot never fires on first
@@ -130,6 +137,7 @@ export const useAuth = () => {
           // persistente de iOS (ver firebase.js).
           markFirestoreAlive();
           if (docSnap.exists()) {
+            setAltaPendiente(null);
             const data = docSnap.data();
             // Analítica (admin): plataforma + versión, y/o sello de actividad, cada uno
             // SOLO si hace falta respecto a lo guardado — y las dos en la MISMA escritura
@@ -166,16 +174,32 @@ export const useAuth = () => {
                 // profile, el propio usuario se lo quitaría desde Ajustes.
                 // Ausente = las recibe (ningún perfil anterior lleva el campo).
                 recibeNoticias: !data.membership || data.membership.noticias !== false,
+                // Qué plan ha elegido y si ya ha visto la pantalla (ver services/interes).
+                // Sueltos y no como objeto: shallowEqualUser compara por valor.
+                interesVisto: !!data.interes,
+                interesPlan: data.interes?.respuesta || null,
               };
               return shallowEqualUser(prev, next) ? prev : next;
             });
-            // membership ausente = cuenta anterior al sistema de delegados → activa.
-            setIsActive(!data.membership || data.membership.active === true);
+            // membership (activación por delegados) ya no se mira: los delegados se
+            // quitaron de la app el 15-dic-2026 y nadie podría activar una cuenta.
+            // Las reglas no lo exigen para escribir en shiftMonths.
             setSettings(data.settings || { notifications: true, breakDuration: 15 });
             setActiveShift(data.activeShift || null);
             setWorkTimeAccumulated(data.workTimeAccumulated || 0);
             setIsBreakActive(data.isBreakActive || false);
             setBreakStartTime(data.breakStartTime || null);
+          } else if (esCuentaSocial(firebaseUser)) {
+            // Google/Apple sin perfil: se le pregunta (CompletarAlta), no se le
+            // inventa uno. Al guardarlo, este mismo onSnapshot vuelve con exists().
+            // Mientras se borra su cuenta, el doc desaparece antes que la sesión:
+            // ahí no hay que preguntarle nada.
+            setUser(null);
+            setAltaPendiente(estaBorrandoCuenta() ? null : {
+              uid: firebaseUser.uid,
+              email: firebaseUser.email || '',
+              nombre: firebaseUser.displayName || '',
+            });
           } else {
              console.warn("User doc doesn't exist for authenticated user — auto-reparando en Firestore");
              // Auto-reparación de "huérfano": el usuario está autenticado pero no tiene
@@ -211,18 +235,13 @@ export const useAuth = () => {
         // frente a las ~365 del modelo diario anterior. Cubre el año en curso
         // completo (lo único que usan las estadísticas del convenio) y el
         // calendario puede navegar hasta un año atrás.
-        const sinceDate = new Date();
-        sinceDate.setFullYear(sinceDate.getFullYear() - 1);
-        const sinceMonth = `${sinceDate.getFullYear()}-${String(sinceDate.getMonth() + 1).padStart(2, '0')}`;
+        const sinceMonth = mesInicioVentana(new Date());
         unsubShifts = subscribeToShiftMonths(firebaseUser.uid, (shiftsArr) => {
           setShifts(shiftsArr);
+          setShiftsLoaded(true);
         }, (error) => {
           console.error("Error al cargar turnos:", error);
         }, sinceMonth);
-
-        // ¿Es delegado? Suscripción a su propio doc delegados/{uid} (si no existe,
-        // devuelve null y no se muestra la pestaña). El admin lo crea/borra en vivo.
-        unsubDelegado = subscribeToDelegado(firebaseUser.uid, setDelegado);
 
       } else {
         clearTimeout(safetyTimeout);
@@ -231,11 +250,10 @@ export const useAuth = () => {
         markFirestoreAlive();
         if (unsubUserDoc) { unsubUserDoc(); unsubUserDoc = null; }
         if (unsubShifts) { unsubShifts(); unsubShifts = null; }
-        if (unsubDelegado) { unsubDelegado(); unsubDelegado = null; }
         setUser(null);
+        setAltaPendiente(null);
         setShifts([]);
-        setIsActive(true);
-        setDelegado(null);
+        setShiftsLoaded(false);
         setLoading(false);
       }
     });
@@ -245,7 +263,6 @@ export const useAuth = () => {
       unsubAuth();
       if (unsubUserDoc) unsubUserDoc();
       if (unsubShifts) unsubShifts();
-      if (unsubDelegado) unsubDelegado();
     };
   }, []);
 
@@ -310,7 +327,7 @@ export const useAuth = () => {
 
   return {
     user, loading, logoutUser, saveToCloud, applyProfileLocally,
-    isActive, delegado,
+    shiftsLoaded, altaPendiente,
     settings, shifts, activeShift, workTimeAccumulated, isBreakActive, breakStartTime
   };
 };

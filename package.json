@@ -1,7 +1,7 @@
 {
   "name": "mi-cuadrante-anged",
   "private": true,
-  "version": "3.14.0",
+  "version": "3.15.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -23,11 +23,13 @@
     "@capacitor/ios": "^8.5.3",
     "@capacitor/local-notifications": "^8.2.0",
     "@capacitor/network": "^8.0.1",
+    "@capacitor/preferences": "^8.0.1",
     "@capacitor/push-notifications": "^8.0.3",
     "@capacitor/share": "^8.0.1",
     "@capacitor/splash-screen": "^8.0.1",
     "@capacitor/text-zoom": "^8.0.1",
     "@capgo/capacitor-native-biometric": "^8.4.2",
+    "@capgo/capacitor-social-login": "8.7.13",
     "firebase": "^12.10.0",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.284.0",

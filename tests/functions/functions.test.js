@@ -901,6 +901,25 @@ describe('delegadoListUsers', () => {
     expect(sinRango.users[0].rank).toBe('');
   });
 
+  // Quien está fuera de ANGED no tiene tienda: sin la empresa, el panel del admin
+  // solo podía enseñar "Sin tienda" y no había forma de saber de dónde era.
+  test('devuelve la empresa, también de quien está fuera de ANGED', async () => {
+    await db.collection('users').doc(FUERA_UID).set({
+      profile: { fullName: 'De Fuera', store: '', company: 'Mercadona', companyVerified: false },
+      membership: { active: true, createdAt: 1 },
+    });
+    const { users } = await fns.delegadoListUsers.run(req(ADMIN_UID, { store: '__ALL__' }, { admin: true }));
+    const fuera = users.find((u) => u.uid === FUERA_UID);
+    expect(fuera.company).toBe('Mercadona');
+    expect(fuera.companyVerified).toBe(false);
+    expect(fuera.store).toBe('Sin tienda');
+
+    // Perfil sin los campos (antiguo): empresa vacía y verificada, nada inventado.
+    const centro = users.find((u) => u.uid === USER_CENTRO);
+    expect(centro.company).toBe('');
+    expect(centro.companyVerified).toBe(true);
+  });
+
   // Lo pinta la ficha (y el delegado lo ve sin botón): si no, creería que sus push
   // fallan con esta persona.
   test('dice si el admin le ha cortado las noticias', async () => {

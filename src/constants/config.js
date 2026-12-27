@@ -6,20 +6,7 @@ export const CONFIG = {
   MAX_DOMINGOS: 22,
   TARGET_DIAS_TRABAJADOS: 268,
   TARGET_DIAS_LIBRES: 76,
-  FESTIVOS: {
-    "01-01": "Año Nuevo",
-    "01-06": "Epifanía del Señor",
-    "04-02": "Jueves Santo",
-    "04-03": "Viernes Santo",
-    "05-01": "Fiesta del Trabajo",
-    "05-02": "Fiesta de la Comunidad de Madrid",
-    "08-15": "Asunción de la Virgen",
-    "10-12": "Fiesta Nacional de España",
-    "11-02": "Traslado de Todos los Santos",
-    "12-07": "Traslado del Día de la Constitución",
-    "12-08": "Día de la Inmaculada Concepción",
-    "12-25": "Natividad del Señor"
-  }
+  // Los festivos ya no van aquí: ver FESTIVOS_MADRID (por año), más abajo.
 };
 
 export const COMPANY_RULES = {
@@ -118,12 +105,65 @@ export const isNamedOtherCompany = (company) => NON_ANGED_COMPANIES.includes(com
 export const isKnownCompany = (company) =>
   Object.prototype.hasOwnProperty.call(COMPANY_RULES, company);
 
+// ─── Empresas que añade el admin ────────────────────────────────────────────
+// Además de las fijas de arriba, el admin puede añadir a la lista las empresas que
+// la gente escribe a mano en "Otra empresa" (decisión de Óscar, 15-dic-2026). Viven
+// en Firestore (config/empresas, ver leerEmpresasAnadidas) y reciben el MISMO trato
+// que las fijas: fuera de ANGED, sin convenio.
+
+// Clave para comparar nombres escritos a mano: "mercadona", "MERCADONA " y
+// "Mercadoná" son la misma empresa.
+export const claveEmpresa = (nombre) =>
+  String(nombre || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .trim().replace(/\s+/g, " ")
+    .toLowerCase();
+
+// ¿Es el nombre de una empresa con convenio, escrito como sea ("supercor ")? Esas no
+// pueden entrar en "Otras empresas": tienen su propio grupo en el desplegable.
+export const esNombreDeAnged = (nombre) => {
+  const clave = claveEmpresa(nombre);
+  return !!clave && Object.keys(COMPANY_RULES).some((k) => claveEmpresa(k) === clave);
+};
+
+// Nombre limpio para guardar: sin espacios de más.
+export const limpiarNombreEmpresa = (nombre) => String(nombre || "").trim().replace(/\s+/g, " ");
+
+// Lista del desplegable "Otras empresas": las fijas más las añadidas, sin repetir
+// (aunque cambien mayúsculas o tildes) y en orden alfabético. Nunca cuela una de
+// ANGED ni "Otra empresa", que van aparte.
+export const unirOtrasEmpresas = (anadidas = []) => {
+  const porClave = new Map();
+  [...NON_ANGED_COMPANIES, ...(Array.isArray(anadidas) ? anadidas : [])].forEach((n) => {
+    const limpio = limpiarNombreEmpresa(n);
+    const clave = claveEmpresa(limpio);
+    if (!clave || porClave.has(clave)) return;
+    if (esNombreDeAnged(limpio) || clave === claveEmpresa(OTHER_COMPANY)) return;
+    porClave.set(clave, limpio);
+  });
+  return [...porClave.values()].sort((a, b) => a.localeCompare(b, "es"));
+};
+
+// ¿Está esta empresa en la lista? Devuelve el nombre TAL COMO está en la lista
+// (el que debe marcar el desplegable), o null si no está.
+export const buscarEnLista = (company, lista) => {
+  const clave = claveEmpresa(company);
+  if (!clave) return null;
+  return lista.find((n) => claveEmpresa(n) === clave) ?? null;
+};
+
 // ¿Conocemos el convenio de este usuario? El registro de "Otra empresa" marca
 // profile.companyVerified = false; se comprueba ANTES que el nombre porque la
 // empresa la escribe el propio usuario y podría coincidir con una de ANGED.
 // Los perfiles antiguos no llevan el campo y se deciden por el nombre, como siempre.
 export const hasKnownConvenio = (user) =>
   user?.companyVerified !== false && isKnownCompany(user?.company);
+
+// ¿Hay que enseñar su EMPRESA en vez de su tienda? (fichas de usuario del panel).
+// No es !hasKnownConvenio: un perfil antiguo SIN el campo company es de ANGED (se
+// registró cuando solo existía ANGED) y debe seguir enseñando su tienda.
+export const esFueraDeAnged = (user) =>
+  user?.companyVerified === false || (!!user?.company && !isKnownCompany(user.company));
 
 // Objetivos que puede fijarse a mano un usuario de empresa no verificada.
 // A propósito NO están "calidad" ni "ha": son figuras del convenio de ANGED que
@@ -156,6 +196,17 @@ export const normalizeCustomTargets = (raw) => {
 // Empresa de ANGED → su convenio. Empresa no verificada → solo lo que haya
 // puesto a mano, o null. Nunca los de Supercor: para alguien de fuera serían
 // una cifra inventada, y un objetivo falso es peor que ningún objetivo.
+// Jornada diaria de quien usa la app SIN CUENTA, para sus horas extras: todo lo que
+// pase de aquí en un día trabajado (decisión de Óscar, 15-dic-2026). Sin cuenta no
+// sabemos su convenio, así que la pone él en Ajustes; mientras no la toque, 8 h, la
+// jornada completa más común (40 h semanales en 5 días).
+export const JORNADA_DIARIA_POR_DEFECTO = 8;
+export const JORNADA_DIARIA_MAXIMA = 12;
+export const jornadaDiariaDe = (user) => {
+  const j = Number(user?.jornadaDiaria);
+  return Number.isFinite(j) && j > 0 && j <= JORNADA_DIARIA_MAXIMA ? j : JORNADA_DIARIA_POR_DEFECTO;
+};
+
 export const resolveTargets = (user) => {
   if (hasKnownConvenio(user)) {
     return COMPANY_RULES[user.company][user?.rank] || COMPANY_RULES["Supercor"]["Personal de fresco"];
@@ -246,21 +297,120 @@ export const prorratearTargets = (targets, proporcion) => {
   return out;
 };
 
-// Festivos de CONFIG.FESTIVOS que son autonómicos de Madrid, no nacionales.
-// Todas las empresas de ANGED están en la Comunidad de Madrid, así que a ellas
-// se les pintan todos. De un usuario de fuera no sabemos ni la comunidad, así
-// que se le quitan: darle el 2 de mayo sería regalarle un festivo que no tiene.
-// OJO al revisar los festivos cada año: si se añade otro autonómico, va aquí.
-export const FESTIVOS_AUTONOMICOS_MADRID = ["05-02"];
+// ── Festivos comunes, POR AÑO ────────────────────────────────────────────────
+// Hasta la 3.14 había UNA sola lista "MM-DD" sin año (la de 2026) que se aplicaba a
+// todos los años: desde el 1 de enero de 2027 habría pintado la Semana Santa y los
+// traslados de 2026. Ahora cada año lleva la suya.
+//
+// PARA AÑADIR UN AÑO (cada octubre): las de Madrid salen del decreto de fiestas
+// laborales de la Comunidad de Madrid (BOCM) y las nacionales de la resolución de la
+// Dirección General de Trabajo (BOE). Los locales van aparte: MUNICIPAL_HOLIDAYS.
+// Un año sin tabla no se queda en blanco: usa festivosNacionalesCalculados().
 
-export const FESTIVOS_NACIONALES = Object.fromEntries(
-  Object.entries(CONFIG.FESTIVOS).filter(([mmdd]) => !FESTIVOS_AUTONOMICOS_MADRID.includes(mmdd))
-);
+// Comunidad de Madrid (nacionales + autonómicos). Lo ven todas las empresas de ANGED,
+// que están todas en la Comunidad de Madrid.
+export const FESTIVOS_MADRID = {
+  2026: {
+    "01-01": "Año Nuevo",
+    "01-06": "Epifanía del Señor",
+    "04-02": "Jueves Santo",
+    "04-03": "Viernes Santo",
+    "05-01": "Fiesta del Trabajo",
+    "05-02": "Fiesta de la Comunidad de Madrid",
+    "08-15": "Asunción de la Virgen",
+    "10-12": "Fiesta Nacional de España",
+    "11-02": "Traslado de Todos los Santos",
+    "12-07": "Traslado del Día de la Constitución",
+    "12-08": "Día de la Inmaculada Concepción",
+    "12-25": "Natividad del Señor"
+  },
+  // Decreto 82/2026, de 30 de septiembre (BOCM núm. 234, 1-oct-2026). El 2 de mayo
+  // cae en domingo y ese año no se traslada; la Asunción (domingo) pasa al lunes 16.
+  2027: {
+    "01-01": "Año Nuevo",
+    "01-06": "Epifanía del Señor",
+    "03-19": "San José",
+    "03-25": "Jueves Santo",
+    "03-26": "Viernes Santo",
+    "05-01": "Fiesta del Trabajo",
+    "08-16": "Traslado de la Asunción de la Virgen",
+    "10-12": "Fiesta Nacional de España",
+    "11-01": "Día de Todos los Santos",
+    "12-06": "Día de la Constitución Española",
+    "12-08": "Inmaculada Concepción",
+    "12-25": "Natividad del Señor"
+  }
+};
 
-// Festivos comunes que le tocan a este usuario. Los de ANGED, la lista completa
-// (Madrid); los de fuera, solo los nacionales.
-export const getFestivosComunes = (user) =>
-  hasKnownConvenio(user) ? CONFIG.FESTIVOS : FESTIVOS_NACIONALES;
+// Nacionales: festivo en TODAS las comunidades. Es lo que ve quien trabaja fuera de
+// ANGED: no sabemos en qué comunidad está, y darle uno autonómico (el 2 de mayo, San
+// José…) sería regalarle un festivo que a lo mejor no tiene.
+export const FESTIVOS_NACIONALES_POR_ANIO = {
+  // 2026: la lista de Madrid sin el 2 de mayo, como lo hacía la app hasta ahora.
+  2026: Object.fromEntries(
+    Object.entries(FESTIVOS_MADRID[2026]).filter(([mmdd]) => mmdd !== "05-02")
+  ),
+  // Resolución de 8-oct-2026 de la Dirección General de Trabajo (BOE-A-2026-21254):
+  // los nueve que marca para todas las comunidades. El Jueves Santo no está en todas
+  // (Cataluña no lo tiene) y el 15 de agosto cae en domingo.
+  2027: {
+    "01-01": "Año Nuevo",
+    "01-06": "Epifanía del Señor",
+    "03-26": "Viernes Santo",
+    "05-01": "Fiesta del Trabajo",
+    "10-12": "Fiesta Nacional de España",
+    "11-01": "Todos los Santos",
+    "12-06": "Día de la Constitución Española",
+    "12-08": "Inmaculada Concepción",
+    "12-25": "Natividad del Señor"
+  }
+};
+
+// Domingo de Pascua (calendario gregoriano, algoritmo de Meeus/Jones/Butcher).
+export const domingoDePascua = (anio) => {
+  const a = anio % 19, b = Math.floor(anio / 100), c = anio % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31);
+  const dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return { mes, dia };
+};
+
+// Red de seguridad para un año SIN tabla (uno pasado, o uno futuro que aún no se ha
+// cargado): los nacionales de fecha fija más el Viernes Santo calculado. Mejor eso que
+// pintar las fechas de otro año o no pintar ninguna.
+const calculadosCache = new Map();
+export const festivosNacionalesCalculados = (anio) => {
+  if (calculadosCache.has(anio)) return calculadosCache.get(anio);
+  const { mes, dia } = domingoDePascua(anio);
+  const viernes = new Date(anio, mes - 1, dia - 2);
+  const mmddViernes = `${String(viernes.getMonth() + 1).padStart(2, "0")}-${String(viernes.getDate()).padStart(2, "0")}`;
+  const festivos = {
+    "01-01": "Año Nuevo",
+    "01-06": "Epifanía del Señor",
+    [mmddViernes]: "Viernes Santo",
+    "05-01": "Fiesta del Trabajo",
+    "08-15": "Asunción de la Virgen",
+    "10-12": "Fiesta Nacional de España",
+    "11-01": "Todos los Santos",
+    "12-06": "Día de la Constitución Española",
+    "12-08": "Inmaculada Concepción",
+    "12-25": "Natividad del Señor"
+  };
+  calculadosCache.set(anio, festivos);
+  return festivos;
+};
+
+// Festivos comunes que le tocan a este usuario ESE AÑO. Los de ANGED, los de la
+// Comunidad de Madrid; los de fuera, solo los nacionales.
+export const getFestivosComunes = (user, anio = new Date().getFullYear()) => {
+  const tabla = hasKnownConvenio(user) ? FESTIVOS_MADRID : FESTIVOS_NACIONALES_POR_ANIO;
+  return tabla[anio] || festivosNacionalesCalculados(anio);
+};
 
 // Web pública de la app (Firebase Hosting) y sus páginas legales.
 //
@@ -272,6 +422,9 @@ export const getFestivosComunes = (user) =>
 export const WEB_PUBLICA = 'https://mi-calendario-fe.web.app';
 export const URL_PRIVACIDAD = `${WEB_PUBLICA}/privacidad.html`;
 export const URL_SOPORTE = `${WEB_PUBLICA}/soporte.html`;
+// Condiciones del servicio. Son propias porque la licencia estándar de Apple no vale en Android;
+// la página enlaza también a la de Apple para el iPhone.
+export const URL_CONDICIONES = `${WEB_PUBLICA}/condiciones.html`;
 
 // 👇 EMAIL DE ADMINISTRADOR 👇
 // Ya NO decide quién es admin (ver isAdminUser). Se conserva porque la app lo usa

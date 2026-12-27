@@ -291,6 +291,9 @@ const LIST_USERS_FIELDS = [
   // El rango es del convenio y decide los objetivos anuales de esa persona: el
   // delegado lo necesita para cotejar el censo igual que la sección.
   "profile.rank",
+  // La empresa: quien está fuera de ANGED no tiene tienda, y sin esto el panel del
+  // admin no tenía forma de saber de dónde es (salía "Sin tienda" y nada más).
+  "profile.company", "profile.companyVerified",
   "profile.store", ...TOKEN_FIELDS, "profile.platform", "membership",
   // Para distinguir a quien sigue usando la app de quien la tiene abandonada o
   // desinstalada. Un recuento dice cuántos son; esto dice QUIÉNES.
@@ -359,6 +362,10 @@ exports.delegadoListUsers = onCall({
       // Vacío a propósito para quien está fuera de ANGED: ahí no hay convenio, así
       // que no hay rango que enseñar (la ficha se lo salta en vez de inventarlo).
       rank: p.rank || "",
+      company: typeof p.company === "string" ? p.company : "",
+      // Solo un false explícito: lo pone el registro de "fuera de ANGED". Los
+      // perfiles antiguos no llevan el campo, y la app decide entonces por el nombre.
+      companyVerified: p.companyVerified !== false,
       store: p.store || "Sin tienda",
       platform: p.platform || "",
       hasPush: tokensFromProfile(p).length > 0,

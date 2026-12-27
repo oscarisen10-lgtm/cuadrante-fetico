@@ -1,4 +1,4 @@
-import { Sparkles, PieChart, Clock, Calendar, FileText, Settings, Newspaper, ClipboardList } from 'lucide-react';
+import { Sparkles, PieChart, Clock, Calendar, FileText, Settings, Newspaper } from 'lucide-react';
 
 /**
  * Textos del tutorial. NO es un recorrido lineal: cada pantalla tiene su propio
@@ -51,6 +51,17 @@ export const SCREEN_TIPS = {
     icon: <PieChart size={17} />,
     title: 'Resumen',
     steps: [
+      {
+        target: '[data-tour="res-periodo"]',
+        optional: true,
+        text: (
+          <p>
+            Aquí eliges qué quieres ver: el resumen del <strong>año</strong>, del{' '}
+            <strong>mes</strong> o de la <strong>semana</strong>. Tócalo para desplegarlo y
+            muévete con las flechas.
+          </p>
+        ),
+      },
       // ── Aviso de "sin objetivos" (solo empresas de fuera que no los han puesto) ──
       {
         target: '[data-tour="res-sin-objetivos"]',
@@ -178,6 +189,31 @@ export const SCREEN_TIPS = {
           </p>
         ),
       },
+      // ── Sin cuenta: domingos, festivos y horas extras por separado ──
+      {
+        target: '[data-tour="res-domingos-invitado"]',
+        optional: true,
+        text: (
+          <p>
+            Los <strong>domingos</strong> que has trabajado y, al lado, los{' '}
+            <strong>festivos</strong>. Para los festivos usamos los <strong>nacionales</strong>: sin
+            cuenta no sabemos en qué comunidad ni en qué municipio trabajas.
+          </p>
+        ),
+      },
+      {
+        target: '[data-tour="res-saldo-invitado"]',
+        optional: true,
+        text: (
+          <p>
+            Tu <strong>saldo de horas</strong>: cada día trabajado se compara con tu{' '}
+            <strong>jornada diaria</strong>. Lo que haces de más suma y, si un día sales antes
+            para devolverlas, resta. En <strong>positivo</strong> te deben horas; en{' '}
+            <strong>negativo</strong>, las debes tú. La jornada la cambias en <strong>Ajustes</strong>;
+            si no la tocas, contamos 8 horas.
+          </p>
+        ),
+      },
     ],
   },
   '/track': {
@@ -210,6 +246,17 @@ export const SCREEN_TIPS = {
             Con la jornada en marcha puedes activar el <strong>tiempo de descanso</strong>, de 15 a
             60 minutos. La pausa <strong>no computa</strong> como tiempo de trabajo: el contador se
             detiene y vuelve a correr cuando regreses.
+          </p>
+        ),
+      },
+      {
+        target: '[data-tour="fichar-minutos"]',
+        // Con la pausa en marcha el selector se oculta: entonces el paso se cae.
+        optional: true,
+        text: (
+          <p>
+            Aquí eliges los <strong>minutos de descanso</strong>: es lo que durará la pausa cuando
+            la actives, y al terminar te avisa.
           </p>
         ),
       },
@@ -368,6 +415,18 @@ export const SCREEN_TIPS = {
     title: 'Ajustes',
     steps: [
       {
+        // Solo sin cuenta (15-dic-2026): con cuenta la tarjeta no lleva este data-tour.
+        target: '[data-tour="set-cuenta"]',
+        optional: true,
+        text: (
+          <p>
+            Ahora usas la app <strong>sin cuenta</strong>: todo lo que apuntas se queda en este
+            móvil. Con una <strong>cuenta</strong> tendrás copia en la nube y los objetivos,
+            festivos y permisos de tu empresa.
+          </p>
+        ),
+      },
+      {
         target: '[data-tour="set-puesto"]',
         optional: true,
         text: (
@@ -391,6 +450,18 @@ export const SCREEN_TIPS = {
         ),
       },
       {
+        // Solo sin cuenta: de aquí salen las horas extras del Resumen.
+        target: '[data-tour="set-jornada"]',
+        optional: true,
+        text: (
+          <p>
+            Tu <strong>jornada diaria</strong>, en horas y minutos. Con ella sale tu{' '}
+            <strong>saldo de horas</strong> en el Resumen, y es lo que te proponemos al apuntar un día
+            en la Agenda.
+          </p>
+        ),
+      },
+      {
         // Solo existe para las empresas de fuera: los de ANGED ya tienen convenio.
         target: '[data-tour="set-objetivos"]',
         optional: true,
@@ -403,41 +474,13 @@ export const SCREEN_TIPS = {
         ),
       },
       {
-        target: '[data-tour="set-sync"]',
-        optional: true,
-        text: (
-          <p>
-            La <strong>sincronización</strong> es la que te trae los avisos y las noticias de tu
-            delegado. Si aparece el botón «Permitir», tenlo activado para no perderte nada.
-          </p>
-        ),
-      },
-      {
-        target: '[data-tour="set-descanso"]',
-        text: (
-          <p>
-            Los <strong>minutos de descanso</strong>: es la duración que tendrá la pausa cuando la
-            actives en Fichar.
-          </p>
-        ),
-      },
-      {
         target: '[data-tour="set-biometrico"]',
+        // Sin cuenta no hay bloqueo biométrico (va con la cuenta): el paso se cae.
+        optional: true,
         text: (
           <p>
             Con el <strong>bloqueo biométrico</strong>, la app te pedirá tu huella o FaceID cada vez
             que la abras. Tu jornada y tus registros quedan a resguardo.
-          </p>
-        ),
-      },
-      {
-        // Solo lo tienen los delegados: si no está el interruptor, el paso se cae.
-        target: '[data-tour="set-delegado"]',
-        optional: true,
-        text: (
-          <p>
-            El <strong>Modo Delegado</strong>: encendido trabajas como delegado, con tus pestañas de
-            Noticias y Censo. Apagado ves la app como un usuario más, para fichar tu propia jornada.
           </p>
         ),
       },
@@ -493,45 +536,6 @@ export const SCREEN_TIPS = {
             Aquí tienes <strong>lo que has publicado</strong>, con las tiendas a las que fue
             dirigido. Desde el icono rojo puedes borrar cualquiera, y desaparecerá del Resumen de
             tus afiliados.
-          </p>
-        ),
-      },
-    ],
-  },
-  '/censo': {
-    id: 'censo',
-    icon: <ClipboardList size={17} />,
-    title: 'Censo',
-    steps: [
-      {
-        target: '[data-tour="censo-total"]',
-        optional: true,
-        text: (
-          <p>
-            La <strong>afiliación de tus tiendas</strong>: los que ya tienen la app, los futuros que
-            apuntes a mano y el porcentaje sobre el censo. La marca de la barra es el{' '}
-            <strong>objetivo del 30 %</strong>.
-          </p>
-        ),
-      },
-      {
-        target: '[data-tour="censo-tienda"]',
-        optional: true,
-        text: (
-          <p>
-            Cada tienda con su porcentaje. <strong>Ábrela</strong> y verás sus usuarios: ahí es donde{' '}
-            <strong>activas las cuentas nuevas</strong> con su interruptor, y donde puedes apuntar
-            futuros afiliados a mano.
-          </p>
-        ),
-      },
-      {
-        target: '[data-tour="censo-actualizar"]',
-        optional: true,
-        text: (
-          <p>
-            Y <strong>Actualizar</strong> vuelve a contar desde el servidor, por si alguien acaba de
-            instalarse la app.
           </p>
         ),
       },
