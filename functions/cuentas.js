@@ -1,32 +1,27 @@
 /**
- * Ciclo de vida de la cuenta: borrado voluntario y limpieza de huérfanos.
+ * Ciclo de vida de la cuenta: cambio de tienda, activación, borrado y huérfanos.
  *
- * Los DOS caminos comparten `purgeUserData`, que es idempotente:
+ * Los DOS caminos de borrado comparten `purgeUserData`, que es idempotente:
  *   deleteMyAccount      — el usuario borra su cuenta desde la app.
  *   cleanupOnAuthDelete   — se elimina la cuenta de Auth desde CUALQUIER sitio
  *                           (app, Admin SDK o la consola de Firebase).
  */
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 // v1: los triggers de ciclo de vida de Auth (onDelete) son de 1ª generación. Convive sin
 // problema con las funciones v2 del resto del backend.
 const functionsV1 = require("firebase-functions/v1");
 const { admin, db, ENFORCE_APP_CHECK } = require("./lib/firebase");
-const { NEWS_TOPIC, tokensFromProfile } = require("./lib/push");
-const { isAdminToken, isProtectedAdminAccount, requireAuth, getDelegadoDoc, isUserActive } = require("./lib/auth");
+const { isAdminToken, isProtectedAdminAccount, requireAuth } = require("./lib/auth");
 const { isValidStore, isAngedCompany, storeBelongsToCompany } = require("./lib/validStores");
 
 /**
  * purgeUserData — Borra de Firestore TODO lo asociado a un uid (perfil + subcolecciones,
- * peticiones, noticias de delegado, su alta de delegado y su censo) y da de baja sus
- * tokens del topic de noticias. NO toca la cuenta de Auth. Idempotente: si los datos ya
- * no existen, es un no-op (por eso da igual que los dos caminos se solapen).
+ * peticiones y lo que quedara de las noticias y los delegados, eliminados el 27-dic-2026).
+ * NO toca la cuenta de Auth. Idempotente: si los datos ya no existen, es un no-op (por
+ * eso da igual que los dos caminos se solapen).
  */
 async function purgeUserData(uid) {
-  // Tokens FCM antes de borrar nada, para dar de baja del topic de noticias TODOS sus
-  // dispositivos (no solo uno: una misma cuenta puede estar en el móvil y en la tablet).
-  const userSnap = await db().collection("users").doc(uid).get();
-  const fcmTokens = userSnap.exists ? tokensFromProfile(userSnap.data().profile) : [];
-
   // 1) Documento de usuario + subcolecciones (shifts, shiftMonths, usage) en una pasada.
   await db().recursiveDelete(db().collection("users").doc(uid));
 
@@ -39,33 +34,16 @@ async function purgeUserData(uid) {
     await batch.commit();
   }
 
-  // 3) Sus noticias de delegado, si las tuviera (llevan su nombre → RGPD).
+  // 3) Restos de las noticias y los delegados: pueden llevar su nombre o datos de otras
+  //    personas que solo gestionaba él (RGPD). Quitar cuando esas colecciones no existan.
   const newsSnap = await db().collection("noticiasTienda").where("authorUid", "==", uid).get();
   for (let i = 0; i < newsSnap.docs.length; i += 400) {
     const batch = db().batch();
     newsSnap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
     await batch.commit();
   }
-
-  // 4) Su alta como delegado, si la tuviera. Sin esto quedaba un doc HUÉRFANO en
-  //    `delegados/{uidViejo}`: el admin lo seguía viendo en su lista, y "retirar" no
-  //    lo podía borrar porque adminSetDelegado resuelve el email al uid ACTUAL — que
-  //    tras recrear la cuenta es otro. Borrar es idempotente si no existe.
-  await db().collection("delegados").doc(uid).delete()
-    .catch((e) => console.warn("No se pudo borrar el doc de delegado:", e.message));
-
-  // 5) Su censo, si era delegado (auditoría 25-oct-2026, H-03). Son datos de OTRAS
-  //    personas —nombre, sección y, en los apuntados hasta ahora, su sindicato— que
-  //    solo gestionaba él. Sin esto se quedaban en Firestore sin nadie que pudiera
-  //    verlos ni atender una petición de borrado. A diferencia del doc de delegado,
-  //    aquí un fallo SÍ aborta: es justo lo que el borrado de la cuenta promete.
+  await db().collection("delegados").doc(uid).delete();
   await db().collection("censos").doc(uid).delete();
-
-  // 6) Baja del topic de noticias (mejor esfuerzo: si falla, no aborta el borrado).
-  if (fcmTokens.length > 0) {
-    await admin.messaging().unsubscribeFromTopic(fcmTokens, NEWS_TOPIC)
-      .catch((e) => console.warn("No se pudo desuscribir del topic:", e.message));
-  }
 }
 
 /**
@@ -91,7 +69,7 @@ exports.deleteMyAccount = onCall({
   const uid = request.auth.uid;
 
   try {
-    // 1) Datos de Firestore + baja del topic (helper compartido con cleanupOnAuthDelete).
+    // 1) Datos de Firestore (helper compartido con cleanupOnAuthDelete).
     await purgeUserData(uid);
 
     // 2) La cuenta de Auth, al final (el Admin SDK no exige login reciente). Esto dispara
@@ -107,15 +85,7 @@ exports.deleteMyAccount = onCall({
 
 /**
  * adminDeleteUser — El ADMIN borra la cuenta de OTRO usuario, entera y sin vuelta
- * atrás: perfil, turnos, peticiones, sus noticias de delegado y su cuenta de Auth.
- *
- * Es lo que sustituye a "expulsar" en el panel de Gestión. Expulsar solo escondía
- * del censo a quien se fue de la empresa (su cuenta seguía viva); esto lo elimina
- * de verdad, y si quiere volver a usar la app tiene que registrarse otra vez.
- *
- * Solo por custom-claim de admin: el DELEGADO no puede llamarla ni equivocándose,
- * y conserva su "expulsar" reversible en el censo. Es a propósito — un borrado que
- * no se puede deshacer no debe estar en manos de treinta personas.
+ * atrás: perfil, turnos, peticiones y su cuenta de Auth. Solo por custom-claim.
  */
 // timeoutSeconds: 300 por lo mismo que deleteMyAccount — el recursiveDelete de un
 // usuario con años de historial no siempre cabe en los 60 s por defecto.
@@ -161,46 +131,16 @@ exports.adminDeleteUser = onCall({
 });
 
 /**
- * cambiarMiTienda — ÚNICA vía para que un usuario cambie su tienda (y, de paso, su
- * empresa/rango, porque en la app cambiar de empresa arrastra la tienda).
+ * cambiarMiTienda — ÚNICA vía para que un usuario cambie su tienda y, de paso, su
+ * empresa y su rango (en la app, cambiar de empresa arrastra la tienda). Las reglas no
+ * dejan tocar `profile.store` desde el cliente: aquí se comprueba contra el catálogo.
  *
- * ⚠️ POR QUÉ EXISTE (auditoría 22-ago-2026). `profile.store` no es un dato decorativo:
- * es la clave con la que
- *   - `firestore.rules` decide qué noticias de delegado puedes leer,
- *   - `delegadoListUsers` / `delegadoCensusCounts` construyen el censo del delegado,
- *   - `requireCanManageUser` decide qué delegado puede gestionarte.
- * Mientras el cliente pudo escribirlo directamente, cualquier empleado ya activado
- * podía cambiarse de tienda en Ajustes y aparecer en el censo del delegado nuevo como
- * si ese delegado le hubiera verificado, además de leerle las noticias internas.
+ *   Otra empresa → ANGED: companyVerified = true, con la tienda que elija.
+ *   ANGED → Otra empresa: companyVerified = false y se vacían tienda y rango en la
+ *     misma escritura, porque son del convenio que deja.
  *
- * Ahora las reglas prohíben tocar `profile.store` desde el cliente y esta función es
- * el único camino: cambiar de tienda DEVUELVE LA CUENTA A PENDIENTE, para que el
- * delegado de la tienda nueva la verifique. Admin y delegados quedan exentos (si no,
- * un delegado se bloquearía a sí mismo su propia pestaña al corregir su tienda).
- *
- * ── CAMBIO DE EMPRESA EN LOS DOS SENTIDOS (28-ago-2026) ──────────────────────
- * Antes esta función RECHAZABA en seco a las cuentas de fuera de ANGED
- * (companyVerified === false): quien se registraba en "Otra empresa" se quedaba
- * ahí para siempre, y nadie —ni el delegado, pese a lo que decía el aviso de
- * Ajustes— tenía forma de sacarle. Ahora se permiten los dos caminos:
- *
- *   Otra empresa → ANGED: se marca companyVerified = true y la cuenta VUELVE A
- *     PENDIENTE en cuanto elige una tienda real. Esto es lo que impide que el
- *     camino sea un atajo para saltarse al delegado: esas cuentas nacen activas
- *     porque nadie puede verificarlas, así que al entrar en una tienda concreta
- *     —que es lo que da acceso a las noticias del delegado y le mete en su
- *     censo— hay que pasar por la verificación como cualquier alta.
- *
- *   ANGED → Otra empresa: se marca companyVerified = false y se vacían tienda y
- *     rango EN LA MISMA ESCRITURA. Vaciar la tienda es imprescindible: si se
- *     quedara puesta, el usuario seguiría leyendo las noticias de su antiguo
- *     delegado y contando en su censo mientras declara trabajar en otro sitio.
- *     La cuenta SE QUEDA ACTIVA: fuera de ANGED no hay ningún delegado que
- *     pudiera reactivarla, así que degradarla sería encerrarla para siempre.
- *
- * La combinación empresa/tienda se valida contra el catálogo (storeBelongsToCompany):
- * sin eso, una llamada directa podía declarar "ECI" con una tienda de Exprés y
- * colarse en el censo de un delegado que no es el suyo.
+ * `pendiente` va siempre a false: lo lee la app 3.14 y anteriores, donde una cuenta
+ * podía quedar a la espera de que la activara un delegado.
  */
 exports.cambiarMiTienda = onCall({ maxInstances: 10, enforceAppCheck: ENFORCE_APP_CHECK }, async (request) => {
   const uid = requireAuth(request, HttpsError);
@@ -208,11 +148,8 @@ exports.cambiarMiTienda = onCall({ maxInstances: 10, enforceAppCheck: ENFORCE_AP
   // "" es válido: en la app, cambiar de EMPRESA vacía la tienda (las listas de tiendas
   // son distintas por empresa) y obliga a reelegirla.
   //
-  // Validado contra el catálogo real (auditoría 22-ago-2026, F-04): antes solo la
-  // longitud se comprobaba aquí, y el desplegable del cliente era la única barrera
-  // real. Una llamada directa a la callable podía dejar a un usuario con una tienda
-  // inexistente, invisible para cualquier delegado y por tanto atascado en pendiente
-  // para siempre (sin vía de auto-recuperación, solo el admin podía arreglarlo a mano).
+  // Validado contra el catálogo real (auditoría 22-ago-2026, F-04): el desplegable del
+  // cliente no basta, porque la callable se puede llamar directamente.
   const store = String(request.data?.store ?? "").trim();
   if (store.length > 80 || !isValidStore(store)) {
     throw new HttpsError("invalid-argument", "Tienda no válida.");
@@ -223,8 +160,7 @@ exports.cambiarMiTienda = onCall({ maxInstances: 10, enforceAppCheck: ENFORCE_AP
   if (!snap.exists) {
     throw new HttpsError("not-found", "Tu perfil todavía no existe.");
   }
-  const data = snap.data();
-  const profile = data.profile || {};
+  const profile = snap.data().profile || {};
 
   // ¿Se pide cambiar de empresa, o solo de tienda? Se distingue "no viene empresa"
   // de "viene una", porque no son lo mismo: un perfil antiguo puede no tener
@@ -245,8 +181,7 @@ exports.cambiarMiTienda = onCall({ maxInstances: 10, enforceAppCheck: ENFORCE_AP
   // esta llamada es entonces un simple cambio de tienda.
   const saleDeAnged = companyPedida ? !isAngedCompany(companyPedida) : eraNoVerificada;
 
-  // Fuera de ANGED nadie tiene tienda: es lo que las reglas llaman
-  // esAltaNoVerificada, y lo que impide leer las noticias de un delegado ajeno.
+  // Fuera de ANGED nadie tiene tienda (las reglas lo exigen también).
   const storeFinal = saleDeAnged ? "" : store;
 
   // La pertenencia SOLO se comprueba contra la empresa que llega en ESTA llamada,
@@ -261,24 +196,12 @@ exports.cambiarMiTienda = onCall({ maxInstances: 10, enforceAppCheck: ENFORCE_AP
     throw new HttpsError("invalid-argument", "Esa tienda no es de esa empresa.");
   }
 
-  // Un delegado que se marchara de ANGED conservaría su doc `delegados/{uid}` con
-  // sus tiendas: seguiría gestionando el censo de una empresa en la que ya no dice
-  // trabajar. Que el admin le retire primero.
-  const esDelegado = !!(await getDelegadoDoc(uid));
-  if (saleDeAnged && esDelegado) {
-    throw new HttpsError(
-      "failed-precondition",
-      "Eres delegado: el administrador tiene que retirarte antes de cambiarte a una empresa de fuera."
-    );
-  }
-
-  // Sin cambio real no se toca membership: así abrir Ajustes y reelegir lo mismo no
-  // devuelve la cuenta a pendiente sin motivo. Se normaliza porque un perfil antiguo
-  // puede no tener los campos, y `undefined === ""` sería un falso cambio.
+  // Sin cambio real no se escribe. Se normaliza porque un perfil antiguo puede no tener
+  // los campos, y `undefined === ""` sería un falso cambio.
   const mismaEmpresa = String(profile.company || "") === company &&
                        eraNoVerificada === saleDeAnged;
   if (String(profile.store || "") === storeFinal && mismaEmpresa) {
-    return { success: true, store: storeFinal, pendiente: !isUserActive(data) };
+    return { success: true, store: storeFinal, pendiente: false };
   }
 
   const update = { profile: { store: storeFinal } };
@@ -308,37 +231,35 @@ exports.cambiarMiTienda = onCall({ maxInstances: 10, enforceAppCheck: ENFORCE_AP
     update.profile.rank = rank.trim();
   }
 
-  // ¿Hay que devolver la cuenta a PENDIENTE?
-  //   - Admin y delegados nunca: se quedarían sin acceso a su propia gestión.
-  //   - Quien SALE de ANGED tampoco: ahí fuera no hay delegado que pueda
-  //     reactivarle, así que degradarle sería encerrarle para siempre.
-  //   - Solo cuando acaba en una tienda REAL. Con la tienda vacía (paso
-  //     intermedio: se elige empresa y luego centro) la cuenta sería invisible
-  //     para todo delegado —el censo va por tienda— y se quedaría atascada en
-  //     pendiente sin que nadie pudiera verla para activarla.
-  const exento = isAdminToken(request.auth.token) || esDelegado;
-  const pasaAPendiente = !exento && !saleDeAnged && storeFinal !== "" &&
-                         storeFinal !== "Centro sin definir";
-
-  if (pasaAPendiente) {
-    update.membership = {
-      active: false,
-      updatedAt: Date.now(),
-      updatedBy: uid,
-      reason: eraNoVerificada ? "alta-en-anged" : "cambio-de-tienda",
-    };
-  }
-
   await ref.set(update, { merge: true });
 
-  return { success: true, store: storeFinal, pendiente: pasaAPendiente };
+  return { success: true, store: storeFinal, pendiente: false };
+});
+
+/**
+ * activarCuenta — Deja ACTIVA cualquier cuenta que siga marcada como pendiente.
+ *
+ * La app 3.14 y anteriores crean las cuentas con membership.active == false y no dejan
+ * marcar libres ni abrir permisos hasta que alguien las activa. Eso lo hacían los
+ * delegados, que ya no existen. Como la app escribe en el perfil al abrirse, las
+ * pendientes antiguas también se arreglan solas la próxima vez que esa persona entre.
+ * La app actual no mira este campo. Quitar cuando nadie use la 3.14.
+ */
+exports.activarCuenta = onDocumentWritten({ document: "users/{uid}", maxInstances: 5 }, async (event) => {
+  const despues = event.data && event.data.after;
+  if (!despues || !despues.exists) return;
+  const { membership } = despues.data();
+  if (!membership || membership.active === true) return;
+  // update() y no set(): si la cuenta se borra justo entonces, no hay que recrearla.
+  await despues.ref.update({ "membership.active": true })
+    .catch((e) => console.warn("activarCuenta:", e.message));
 });
 
 /**
  * cleanupOnAuthDelete — Trigger de Auth (1ª gen): salta cuando se ELIMINA cualquier cuenta de
  * Authentication, venga de donde venga (app, Admin SDK o la consola de Firebase). Limpia los
  * datos de Firestore para que NUNCA quede un perfil huérfano — que si no, seguiría apareciendo
- * en las listas de admin/delegado, porque esas se leen de la colección `users` (no de Auth).
+ * en la lista del admin, porque esa se lee de la colección `users` (no de Auth).
  * Región europe-west1 como el resto del backend. Nunca lanza: registra el error y sigue.
  */
 exports.cleanupOnAuthDelete = functionsV1

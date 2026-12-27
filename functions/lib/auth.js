@@ -1,14 +1,12 @@
 /**
- * Autorización compartida: quién es admin, quién es delegado y qué cuentas están
- * activas. Punto único de verdad para que las reglas de acceso no se dupliquen
- * (ni se desincronicen) entre módulos.
+ * Autorización compartida: quién es admin. Punto único de verdad para que no se
+ * duplique (ni se desincronice) entre módulos.
  */
-const { admin, db } = require("./firebase");
+const { admin } = require("./firebase");
 
 /**
- * Email del admin: SOLO se usa para PROTEGER su perfil (que un delegado no
- * pueda desactivar/expulsar esa cuenta) y para avisarle por push. La
- * AUTORIZACIÓN de admin va por custom-claim exclusivamente desde el
+ * Email del admin: SOLO se usa para PROTEGER su cuenta (que no se pueda borrar desde
+ * el panel). La AUTORIZACIÓN de admin va por custom-claim exclusivamente desde el
  * 17-jul-2026 (incidente de borrado).
  *
  * OJO: cambiar este valor NO cambia quién es admin. El claim va por UID y se
@@ -21,7 +19,7 @@ const ADMIN_EMAIL = "oscarisen10@gmail.com";
 const isAdminToken = (token) => !!(token && token.admin === true);
 
 /**
- * ¿Es esta la cuenta del administrador, y por tanto intocable para un delegado?
+ * ¿Es esta la cuenta del administrador, y por tanto intocable?
  *
  * Comprueba DOS cosas: el custom-claim (que es lo que de verdad concede el admin)
  * y el email de ADMIN_EMAIL. Con las dos, la protección no se puede quedar
@@ -31,11 +29,7 @@ const isAdminToken = (token) => !!(token && token.admin === true);
  * ambas, durante el cambio quedan protegidos el saliente y el entrante.
  *
  * ⚠️ SEGURIDAD (22-ago-2026): el email se lee SIEMPRE de Firebase Auth, NUNCA del
- * perfil de Firestore. Antes se recibía por parámetro desde `profile.email`, que es
- * un campo que el propio usuario puede reescribir (las reglas solo blindan
- * `membership`). Como VITE_ADMIN_EMAIL viaja en el bundle público, cualquiera podía
- * copiarlo a su propio perfil y volverse inexpulsable para su delegado. El email de
- * Auth solo lo cambia el dueño de la cuenta contra el propio Firebase.
+ * perfil de Firestore, que el propio usuario puede reescribir.
  *
  * @param {string} uid  UID del usuario objetivo.
  */
@@ -59,24 +53,9 @@ const requireAuth = (request, HttpsError) => {
   return request.auth.uid;
 };
 
-/** Doc del delegado que llama, o null si no es delegado (o está desactivado). */
-async function getDelegadoDoc(uid) {
-  const snap = await db().collection("delegados").doc(uid).get();
-  if (!snap.exists) return null;
-  const data = snap.data();
-  return data.active === false ? null : data;
-}
-
-/** membership ausente = usuario anterior al sistema de delegados → activo. */
-const isUserActive = (data) => !data.membership || data.membership.active === true;
-
 module.exports = {
-  admin,
-  db,
   ADMIN_EMAIL,
   isAdminToken,
   isProtectedAdminAccount,
   requireAuth,
-  getDelegadoDoc,
-  isUserActive,
 };

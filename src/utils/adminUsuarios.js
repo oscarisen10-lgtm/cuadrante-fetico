@@ -1,7 +1,7 @@
 // Cálculos del modo admin (pantallas Usuarios y Empresas). Puros, sin React ni
 // Firebase, para poder probarlos (tests/unit/adminUsuarios.test.js).
 //
-// Los usuarios llegan de delegadoListUsers("__ALL__"): perfil reducido con uid,
+// Los usuarios llegan de la function adminListUsers: perfil reducido con uid,
 // fullName, email, company, companyVerified (true salvo un false explícito),
 // store, platform, lastActiveAt (null = app anterior a agosto de 2026)…
 import {

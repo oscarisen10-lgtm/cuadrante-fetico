@@ -169,11 +169,6 @@ export const useAuth = () => {
                 ...data.profile,
                 uid: firebaseUser.uid,
                 isAdminClaim: adminClaimRef.current,
-                // Interruptor de noticias del admin (adminSetNoticias). Va en
-                // membership, que el cliente no puede escribir: si viviera en
-                // profile, el propio usuario se lo quitaría desde Ajustes.
-                // Ausente = las recibe (ningún perfil anterior lleva el campo).
-                recibeNoticias: !data.membership || data.membership.noticias !== false,
                 // Qué plan ha elegido y si ya ha visto la pantalla (ver services/interes).
                 // Sueltos y no como objeto: shallowEqualUser compara por valor.
                 interesVisto: !!data.interes,
@@ -181,9 +176,6 @@ export const useAuth = () => {
               };
               return shallowEqualUser(prev, next) ? prev : next;
             });
-            // membership (activación por delegados) ya no se mira: los delegados se
-            // quitaron de la app el 15-dic-2026 y nadie podría activar una cuenta.
-            // Las reglas no lo exigen para escribir en shiftMonths.
             setSettings(data.settings || { notifications: true, breakDuration: 15 });
             setActiveShift(data.activeShift || null);
             setWorkTimeAccumulated(data.workTimeAccumulated || 0);

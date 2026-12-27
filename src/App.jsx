@@ -42,13 +42,10 @@ const TipBubble = lazy(() => import('./components/TipBubble').then(m => ({ defau
  * NavigationBar — Bottom tab bar with React Router integration.
  * Each tab navigates to a route, and the browser back button works correctly.
  *
- * Las mismas cinco pestañas para todo el mundo, con cuenta o sin ella. Las de
- * delegado (Noticias, Censo) y las de admin (Gestión, Estadísticas) se quitaron el
- * 15-dic-2026 (decisión de Óscar) y sus pantallas se borraron del repo (siguen en el
- * historial git). La Nómina también salió de la barra, pero su código sigue aquí. El
- * servidor conserva lo suyo porque las versiones antiguas instaladas lo siguen usando.
+ * Las mismas cinco pestañas para todo el mundo, con cuenta o sin ella. La Nómina
+ * salió de la barra el 15-dic-2026, pero su código sigue aquí.
  *
- * El modo admin volvió ese mismo día, con otras pestañas: Usuarios y Empresas en
+ * El modo admin tiene otras pestañas: Usuarios y Empresas en
  * lugar de Fichar, Agenda y Permisos. Se enciende y apaga en Ajustes.
  */
 const TABS = [

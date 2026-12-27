@@ -163,7 +163,7 @@ export const reconnectFirestore = async () => {
 };
 
 // Messaging (push web) y Storage se quitaron el 15-dic-2026: solo los usaban las
-// pantallas de noticias y delegados, ya retiradas, y al crearse aquí se cargaban
+// pantallas de noticias, ya retiradas, y al crearse aquí se cargaban
 // al arrancar para TODOS. Si vuelven, que los cree el módulo que los use, con
 // import() dinámico, no este fichero.
 

@@ -21,7 +21,7 @@ const PASO_VACIO = {};
  *   1. `step.target`  — cualquier selector CSS de la pantalla (data-tour="…").
  *   2. Si no lo hay   — la pestaña activa de la barra de abajo, buscando el
  *      aria-selected="true" que pone NavItem. Así vale aunque la barra cambie de
- *      pestañas según el rol (usuario, delegado, admin).
+ *      pestañas según el modo (usuario o admin).
  *   3. `spotlight:false`, o si el elemento no está en pantalla — sin foco, y el
  *      bocadillo se coloca centrado.
  */
@@ -55,8 +55,7 @@ export function TipBubble({ tip, onDismiss }) {
     setSteps(calcular());
 
     // Hay pantallas que traen su contenido del servidor y tardan: sus tarjetas no
-    // existen hasta que responde la red (pasaba con el Censo del delegado, ya
-    // retirado), así que al abrirse el aviso ese paso parecía no existir y se caía.
+    // existen hasta que responde la red, así que al abrirse el aviso ese paso parecía no existir y se caía.
     // Se vuelve a mirar un par de veces por si aparece algo que al principio no estaba.
     //
     // Solo se acepta el cambio mientras el usuario sigue en el PRIMER paso: un

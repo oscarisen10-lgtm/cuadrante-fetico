@@ -75,8 +75,7 @@ const SUPERCOR_EXPRESS_STORES = [
  * cae en Supercor en vez de quedarse sin empresa).
  *
  * Sirve para que la callable no acepte una combinación que el desplegable nunca
- * ofrecería — p. ej. company "ECI" con una tienda de Exprés, que metería al
- * usuario en el censo de un delegado que no es el suyo.
+ * ofrecería — p. ej. company "ECI" con una tienda de Exprés.
  * "" y "Centro sin definir" pasan siempre: son estados intermedios legítimos.
  */
 const storeBelongsToCompany = (store, company) => {

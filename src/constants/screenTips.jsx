@@ -1,4 +1,4 @@
-import { Sparkles, PieChart, Clock, Calendar, FileText, Settings, Newspaper } from 'lucide-react';
+import { Sparkles, PieChart, Clock, Calendar, FileText, Settings } from 'lucide-react';
 
 /**
  * Textos del tutorial. NO es un recorrido lineal: cada pantalla tiene su propio
@@ -262,7 +262,7 @@ export const SCREEN_TIPS = {
       },
       {
         // Se ilumina la pestaña de Agenda: es donde acaba lo que se acaba de registrar.
-        // Si esa pestaña no está (modo delegado o admin), no se ilumina nada y el
+        // Si esa pestaña no está (modo admin), no se ilumina nada y el
         // bocadillo se queda centrado.
         target: 'nav[role="tablist"] [role="tab"][aria-label^="Agenda"]',
         text: (
@@ -496,49 +496,4 @@ export const SCREEN_TIPS = {
     ],
   },
 
-  // ── Pantallas de delegado ──
-  // Solo existen para quien lo es (App.jsx redirige al resto), así que no hace
-  // falta filtrar por rol aquí. Todos los pasos son prescindibles: un delegado sin
-  // tiendas asignadas no tiene ni botones ni listado que enseñar, y en ese caso la
-  // propia pantalla ya le dice que hable con el administrador.
-  '/delegados': {
-    id: 'delegados',
-    icon: <Newspaper size={17} />,
-    title: 'Noticias',
-    steps: [
-      {
-        target: '[data-tour="del-nueva"]',
-        optional: true,
-        text: (
-          <p>
-            Publica un <strong>comunicado para tus tiendas</strong>: aparece en el Resumen de tus
-            afiliados, firmado con tu nombre. Puedes acompañarlo de una foto y elegir a qué tiendas
-            va dirigido.
-          </p>
-        ),
-      },
-      {
-        target: '[data-tour="del-push"]',
-        optional: true,
-        text: (
-          <p>
-            El <strong>push</strong> va aparte: la noticia se queda en el Resumen sin avisar a
-            nadie, y esto sí les llega al <strong>móvil</strong> como notificación. Solo a los
-            usuarios de las tiendas que marques.
-          </p>
-        ),
-      },
-      {
-        target: '[data-tour="del-publicaciones"]',
-        optional: true,
-        text: (
-          <p>
-            Aquí tienes <strong>lo que has publicado</strong>, con las tiendas a las que fue
-            dirigido. Desde el icono rojo puedes borrar cualquiera, y desaparecerá del Resumen de
-            tus afiliados.
-          </p>
-        ),
-      },
-    ],
-  },
 };

@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { FileText, ChevronDown, ChevronUp, Info, Users, Clock, ClipboardCheck, Scale } from 'lucide-react';
 import { LICENCIAS_CATEGORIES, LICENCIAS_ET_CATEGORIES, LICENCIAS_ET_NOTA, LICENCIAS_ANGED_NOTA, GRADOS_CONSANGUINIDAD } from '../constants/licenciasData';
-import { ActivationGateModal } from './LockedView';
 import { hasKnownConvenio } from '../constants/config';
-import { useActivationGate } from '../hooks/useActivationGate';
 
 // Mismo relieve que el resto de la app (Resumen, botones de Fichar, Agenda):
 // degradado vertical + sombra proyectada + brillo interior arriba. Al desplegarse,
@@ -29,7 +27,7 @@ const PANEL_CLARO = {
   border: '1px solid rgba(15,23,42,0.05)',
 };
 
-export const LicenciasView = React.memo(function LicenciasView({ user, isActive = true }) {
+export const LicenciasView = React.memo(function LicenciasView({ user }) {
   // Quien trabaja en ANGED ve los permisos de SU convenio. Del resto no conocemos
   // el convenio, así que se les enseña el mínimo legal del Estatuto: les aplica
   // seguro, y su convenio solo puede mejorarlo (lo advierte LICENCIAS_ET_NOTA).
@@ -37,9 +35,6 @@ export const LicenciasView = React.memo(function LicenciasView({ user, isActive 
   const categorias = esANGED ? LICENCIAS_CATEGORIES : LICENCIAS_ET_CATEGORIES;
   const [expandedLicencia, setExpandedLicencia] = useState(null);
   const [showGrados, setShowGrados] = useState(false);
-  // Cuentas PENDIENTES: la lista de permisos SE VE; el aviso salta solo al intentar
-  // ABRIR el detalle de un permiso (ver hooks/useActivationGate).
-  const { requireActive, gateVisible, closeGate } = useActivationGate(isActive);
   const [fontScale, setFontScale] = useState(() => {
     try { return parseFloat(localStorage.getItem('licFontScale')) || 1; } catch { return 1; }
   });
@@ -51,7 +46,6 @@ export const LicenciasView = React.memo(function LicenciasView({ user, isActive 
   });
 
   const toggleLicencia = (id) => {
-    if (!requireActive()) return;
     setExpandedLicencia(expandedLicencia === id ? null : id);
   };
 
@@ -235,8 +229,6 @@ export const LicenciasView = React.memo(function LicenciasView({ user, isActive 
             </div>
         </div>
       </div>
-
-      {gateVisible && <ActivationGateModal onClose={closeGate} />}
     </div>
   );
 });

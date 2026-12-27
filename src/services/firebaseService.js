@@ -28,7 +28,7 @@ const withTimeout = (promise, ms = 15000) =>
  * Llama a una Cloud Function con un tope de espera propio.
  *
  * El SDK trae su propio timeout, pero es de ~70 s: ante un arranque en frío lento
- * o una red mala, los paneles de admin/delegado se quedaban más de un minuto con
+ * o una red mala, los paneles de admin se quedaban más de un minuto con
  * el "Cargando…" girando, sin decir nada. 20 s da margen de sobra a un cold start
  * real (que ronda los 2-5 s) y falla con un mensaje legible en vez de colgarse.
  *
@@ -221,21 +221,14 @@ export const registerUser = async (email, password, profileData) => {
  * primera vez con Google o Apple (CompletarAlta).
  */
 export const crearDocUsuario = async (uid, profileData) => {
-  // Quien trabaja fuera de ANGED no tiene delegado de FETICO que le active la
-  // cuenta: se quedaría en "pendiente" para siempre viendo solo las noticias.
-  // Por eso nace ACTIVA. No es afiliación: solo desbloquea SU propio calendario,
-  // no da acceso a datos de nadie. Las reglas permiten este caso concreto.
-  const esOtraEmpresa = profileData.companyVerified === false;
-
   await withTimeout(setDoc(doc(db, "users", uid), {
     profile: {
       ...profileData,
       section: profileData.section || "Sin especificar"
     },
-    // Las cuentas de ANGED nacen DESACTIVADAS (solo noticias) hasta que un
-    // delegado de FETICO las active. Las reglas de Firestore EXIGEN este campo
-    // en el alta; solo el backend (delegadoSetActive) puede cambiarlo después.
-    membership: { active: esOtraEmpresa, createdAt: Date.now() },
+    // `active: true` solo lo mira la app 3.14 y anteriores; `createdAt` es la fecha de
+    // alta que se enseña en la ficha del modo admin.
+    membership: { active: true, createdAt: Date.now() },
     settings: { notifications: true, breakDuration: 15 },
     shifts: [],
     // Las cuentas nuevas nacen ya en el modelo mensual de turnos: no hay nada que migrar.
@@ -277,9 +270,7 @@ export const ensureUserDoc = async (user) => {
         rank: "Personal base",
         section: "Sin especificar"
       },
-      // Igual que en el registro: toda cuenta creada desde cero nace desactivada
-      // (lo exigen las reglas); un delegado la activará al verificar la afiliación.
-      membership: { active: false, createdAt: Date.now() },
+      membership: { active: true, createdAt: Date.now() },
       settings: { notifications: true, breakDuration: 15 },
       shifts: [],
       // Cuenta creada desde cero: nace en el modelo mensual, sin migración pendiente.
@@ -380,24 +371,13 @@ export const markFichado = async (uid) => {
 /**
  * Cambia la tienda (y opcionalmente empresa/rango) del usuario que llama.
  *
- * ⚠️ Es la ÚNICA vía: firestore.rules ya no deja escribir profile.store desde el
- * cliente, porque de ese campo dependen las noticias de delegado que puedes leer y
- * el censo del delegado. Cambiar de tienda devuelve la cuenta a PENDIENTE, para que
- * la verifique el delegado de la tienda nueva (admin y delegados quedan exentos).
- * Devuelve { success, store, pendiente }.
+ * Es la ÚNICA vía: firestore.rules no deja escribir profile.store desde el cliente. La
+ * function comprueba que el centro existe y que es de esa empresa.
+ * Devuelve { success, store }.
  */
 export const cambiarMiTienda = async ({ store, company, rank } = {}) => {
   return callFunction('cambiarMiTienda', { store, company, rank });
 };
-
-// --- DELEGADOS / NOTICIAS / CENSO / ADMIN ANTIGUO ---
-// Eliminado del cliente (15-dic-2026), porque ninguna pantalla las llamaba ya:
-// fetchAdminStats, subscribeToDelegado, fetchStoreUsers, setUserActiveStatus,
-// setUserExpelled, adminDeleteUserAccount, setUserNoticias, fetchCensusCounts,
-// getCenso, saveCenso, saveDelegado, fetchAdminOverview, subscribeTokenToNewsTopic,
-// subscribeToNews, addNews, deleteNews, subscribeToStoreNews, subscribeToMyStoreNews,
-// nuevaNoticiaTiendaRef, addStoreNews y deleteStoreNews. Las callables, las reglas y
-// las colecciones siguen en el servidor: la 3.14 de las tiendas las usa. Ver historial git.
 
 // --- LICENCIAS ---
 // (La colección `licencias` de Firestore ya no se usa: el contenido de permisos se
@@ -454,13 +434,12 @@ export const quitarEmpresaDeLista = (nombre) =>
 
 /**
  * Todos los usuarios, para el modo admin (Usuarios y Empresas). Pasa por la function
- * delegadoListUsers con "__ALL__", que con la marca de admin devuelve a todos con
- * SOLO los campos del panel: los documentos antiguos llevan los turnos dentro y
+ * adminListUsers, que devuelve a todos con SOLO los campos del panel: los documentos antiguos llevan los turnos dentro y
  * descargarlos enteros desde el móvil serían megas. Hasta 2 minutos: recorre la
  * colección entera.
  */
 export const fetchTodosLosUsuarios = async () => {
-  const data = await callFunction('delegadoListUsers', { store: '__ALL__' }, 120000);
+  const data = await callFunction('adminListUsers', {}, 120000);
   return data.users || [];
 };
 

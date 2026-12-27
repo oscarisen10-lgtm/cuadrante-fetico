@@ -5,8 +5,6 @@ import { getFestivosLocales, formatStoreName, resolveUserCity } from '../constan
 import { MonthGrid, WeekdayHeader } from './calendar/CalendarGrid';
 import { DateDetailPanel } from './calendar/DateDetailPanel';
 import { HoursEditor } from './calendar/HoursEditor';
-import { ActivationGateModal } from './LockedView';
-import { useActivationGate } from '../hooks/useActivationGate';
 import { computeShiftStats } from '../hooks/useShifts';
 import { toast } from '../services/toastBus';
 
@@ -64,7 +62,7 @@ const PANEL_CLARO = {
  * CalendarView — Main calendar component (refactored).
  * Sub-components: MonthGrid, DayCell, WeekdayHeader, DateDetailPanel, HoursEditor
  */
-export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap, saveToCloud, user, isActive = true }) {
+export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap, saveToCloud, user }) {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState('mensual'); // 'mensual' | 'anual'
   const [selectedDates, setSelectedDates] = useState([]);
@@ -82,10 +80,6 @@ export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap
   // guarda y qué opciones se ofrecen (ver HoursEditor).
   const [editMode, setEditMode] = useState('work');
   const [showFestivos, setShowFestivos] = useState(false);
-  // Cuentas PENDIENTES: la agenda SE VE con normalidad; el aviso salta solo al
-  // intentar REGISTRAR algo (libre, vacaciones, ajustar horas, borrar). Ver
-  // hooks/useActivationGate: `requireActive()` corta la acción y muestra el aviso.
-  const { requireActive, gateVisible, closeGate } = useActivationGate(isActive);
 
   const userStore = user?.store;
   // Los de fuera de ANGED no tienen municipio del que sacar festivos locales, y
@@ -110,7 +104,6 @@ export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap
   // ('work') o la jornada PROGRAMADA durante una baja ('sick'): el formulario es el
   // mismo, así que se comparte en vez de duplicarlo.
   const abrirEditor = useCallback((dateStr, mode) => {
-    if (!requireActive()) return;
     const s = shiftsMap[dateStr];
     // Se parte de lo que ya hubiera guardado ese día si es del mismo tipo; si no,
     // de la jornada típica para no obligar a teclear desde cero: 6h45 con cuenta, y
@@ -132,7 +125,7 @@ export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap
     const haInicial = mismoTipo ? !!s.isHA : haPorUmbral;
     setEditHA(haInicial);
     setHaManual(haInicial !== haPorUmbral);
-  }, [shiftsMap, requireActive, user]);
+  }, [shiftsMap, user]);
 
   const openEditHours = useCallback((dateStr) => abrirEditor(dateStr, 'work'), [abrirEditor]);
   const openBaja = useCallback((dateStr) => abrirEditor(dateStr, 'sick'), [abrirEditor]);
@@ -179,20 +172,18 @@ export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap
   }, [editHH, editmm, editTurn, editHA, editMode, selectedDates, editingDay, shifts, saveToCloud]);
 
   const markMulti = useCallback((type) => {
-    if (!requireActive()) return;
     const filtered = shifts.filter(s => !selectedDates.includes(s.date));
     const newEntries = selectedDates.map(date => ({ id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now() + Math.random(), date, type, hours: 0, isHA: false }));
     const newShifts = [...filtered, ...newEntries];
     setSelectedDates([]);
     saveToCloud({ shifts: newShifts });
-  }, [shifts, selectedDates, saveToCloud, requireActive]);
+  }, [shifts, selectedDates, saveToCloud]);
 
   const deleteSelectedDates = useCallback(() => {
-    if (!requireActive()) return;
     const newShifts = shifts.filter(s => !selectedDates.includes(s.date));
     setSelectedDates([]);
     saveToCloud({ shifts: newShifts });
-  }, [shifts, selectedDates, saveToCloud, requireActive]);
+  }, [shifts, selectedDates, saveToCloud]);
 
   // ── Exportar el año a PDF ──
   // El generador y jspdf van en su propio trozo: se descargan al pulsar, no al
@@ -413,8 +404,6 @@ export const CalendarView = React.memo(function CalendarView({ shifts, shiftsMap
         setEditingDay={setEditingDay}
         saveEditedHours={saveEditedHours}
       />
-
-      {gateVisible && <ActivationGateModal onClose={closeGate} />}
     </div>
   );
 });

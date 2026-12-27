@@ -10,17 +10,16 @@ import { perfilDesdeFormulario } from '../utils/perfilAlta';
 import appLogo from '../../icons/icon-192.webp';
 
 // Registro público abierto. Se puso a `false` una temporada mientras la app estaba
-// solo en manos de testers; hoy cualquiera puede crear cuenta, y las de ANGED nacen
-// PENDIENTES hasta que un delegado las verifica (ver membership en firestore.rules),
-// que es lo que de verdad controla el acceso. Ponerlo a `false` oculta el botón de
+// solo en manos de testers; hoy cualquiera puede crear cuenta y usarla desde el primer
+// momento. Ponerlo a `false` oculta el botón de
 // registro en esta pantalla, no cierra el alta por API.
 const ALLOW_REGISTRATION = true;
 
 // Longitud mínima de contraseña: 6, el mínimo que acepta Firebase.
 //
 // La auditoría del 22-ago-2026 (F-12) lo subió a 8 por fuerza bruta, y Óscar lo
-// devolvió a 6 el 28-ago-2026: el registro lo hacen compañeros de tienda, muchas
-// veces con el delegado delante, y cada requisito extra es gente que se atasca y
+// devolvió a 6 el 28-ago-2026: el registro lo hacen compañeros de tienda,
+// y cada requisito extra es gente que se atasca y
 // no acaba de darse de alta. Decisión consciente, no un descuido — si se vuelve a
 // subir, que sea hablándolo con él.
 const MIN_PASSWORD = 6;

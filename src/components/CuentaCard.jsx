@@ -77,8 +77,7 @@ export const CuentaCard = React.memo(function CuentaCard({ user, onCuenta }) {
   return (
     <div className="rounded-[2rem] p-5" style={PANEL}>
       <Cabecera icono={<Cloud size={18} />} titulo="Mi cuenta" texto={user?.email} />
-      <p className="text-[11px] text-slate-500 font-medium leading-snug mt-3">Tus datos se guardan en la nube y los ves en cualquier móvil donde entres.</p>
-      <p className="text-[11px] text-marca-800 font-bold leading-snug mt-2">{textoCuenta({ respuesta: user?.interesPlan, esAdmin })}</p>
+      <p className="text-[11px] text-marca-800 font-bold leading-snug mt-3">{textoCuenta({ respuesta: user?.interesPlan, esAdmin })}</p>
       {promoVigente() && (
         <button
           onClick={() => { hapticLight(); onCuenta?.('planes'); }}

@@ -1,28 +1,8 @@
 {
-  "indexes": [
-    {
-      "collectionGroup": "noticiasTienda",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "stores", "arrayConfig": "CONTAINS" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "noticiasTienda",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "authorUid", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
-      ]
-    }
-  ],
+  "indexes": [],
   "fieldOverrides": [
-    { "collectionGroup": "shiftMonths", "fieldPath": "days", "indexes": [] },
-    { "collectionGroup": "users", "fieldPath": "profile.nomina", "indexes": [] },
-    { "collectionGroup": "users", "fieldPath": "settings", "indexes": [] },
-    { "collectionGroup": "censos", "fieldPath": "prospects", "indexes": [] },
-    { "collectionGroup": "noticias", "fieldPath": "desc", "indexes": [] },
-    { "collectionGroup": "noticiasTienda", "fieldPath": "desc", "indexes": [] }
+    {"collectionGroup":"shiftMonths","fieldPath":"days","indexes":[]},
+    {"collectionGroup":"users","fieldPath":"profile.nomina","indexes":[]},
+    {"collectionGroup":"users","fieldPath":"settings","indexes":[]}
   ]
 }

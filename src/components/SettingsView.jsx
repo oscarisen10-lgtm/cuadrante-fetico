@@ -69,8 +69,7 @@ export const SettingsView = React.memo(function SettingsView({ user, settings, s
   };
 
   // La TIENDA no se puede escribir desde el cliente (firestore.rules): va por una
-  // function. Esa function aún devuelve la cuenta a "pendiente" de delegado, pero la
-  // app ya no lo mira desde que se quitaron los delegados (15-dic-2026).
+  // function, que comprueba que el centro existe y es de esa empresa.
   const [cambiandoTienda, setCambiandoTienda] = useState(false);
 
   // `localPatch` existe porque el servidor hace MÁS que lo enviado: al salir de ANGED
@@ -100,8 +99,7 @@ export const SettingsView = React.memo(function SettingsView({ user, settings, s
     // también las cadenas que salen por su nombre (Mercadona, Lidl…). Todas reciben
     // el mismo trato — sin tienda, sin rango y con la cuenta activa.
     if (!isKnownCompany(newCompany)) {
-      // Fuera de ANGED no hay convenio: el servidor vacía tienda y rango. La cuenta
-      // se queda activa (ahí fuera no hay delegado que pudiera reactivarla).
+      // Fuera de ANGED no hay convenio: el servidor vacía tienda y rango.
       handleStoreChange(
         { company: newCompany, store: "" },
         { company: newCompany, store: "", rank: "", companyVerified: false }
@@ -165,9 +163,7 @@ export const SettingsView = React.memo(function SettingsView({ user, settings, s
       <CuentaCard user={user} onCuenta={onCuenta} />
 
       {/* Modo admin (solo la cuenta con la marca de admin): cambia las pestañas por
-          Usuarios y Empresas. Apagado, el admin ve la app como cualquiera. Se quitó
-          el 15-dic-2026 con delegados y noticias y Óscar lo pidió de vuelta ese mismo
-          día, ya solo con usuarios y empresas. Por defecto encendido, como antes. */}
+          Usuarios y Empresas. Apagado, el admin ve la app como cualquiera. Por defecto encendido, como antes. */}
       {!esInvitado && isAdminUser(user) && (
         <div data-testid="interruptor-admin" className="rounded-[2rem] p-5 flex justify-between items-center gap-3" style={{ background: 'linear-gradient(180deg,#1e293b,#0f172a)', boxShadow: '0 16px 38px -14px rgba(0,0,0,0.5)', border: '1px solid rgba(99,102,241,0.35)' }}>
           <div className="flex flex-col">
@@ -209,10 +205,7 @@ export const SettingsView = React.memo(function SettingsView({ user, settings, s
 
                  Empresa: SIEMPRE visible, también fuera de ANGED. Hasta el 28-ago-2026
                  quien se registraba en "Otra empresa" solo veía un campo de texto y se
-                 quedaba encerrado ahí; el aviso le decía que hablara con su delegado,
-                 pero no existía ninguna pantalla —ni de delegado ni de admin— capaz de
-                 moverle. Ahora se entra y se sale por aquí, y la verificación del
-                 delegado la sigue garantizando la function (ver cambiarMiTienda). */}
+                 quedaba encerrado ahí. Ahora se entra y se sale por aquí. */}
              {!esInvitado && (<>
              <div className={segundaColumna ? "grid grid-cols-2 gap-3" : ""}>
                <div className="flex flex-col space-y-1">

@@ -51,27 +51,9 @@ service cloud.firestore {
              (!('hours' in d) || d.hours is number);
     }
 
-    // ---------- Activación de cuentas (sistema de delegados) ----------
-    // users/{uid}.membership.active gobierna si la cuenta está activada.
-    // membership AUSENTE = cuenta anterior al sistema de delegados → ACTIVA
-    // (los usuarios existentes quedan activados sin migración). Solo el backend
-    // (delegadoSetActive/adminSetDelegado, Admin SDK) escribe membership: el
-    // propio usuario NUNCA puede tocarlo, o se autoactivaría por REST.
-    function isActiveMember() {
-      let d = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-      return !('membership' in d) || d.membership.active == true;
-    }
-
     // ---------- Empresas de fuera de ANGED ----------
-    // Estas cuentas nacen ACTIVAS porque no hay delegado de FETICO que pueda
-    // activarlas. A cambio quedan ENCERRADAS en ese estado: se marcan con
-    // profile.companyVerified == false y SIN tienda, y ninguna de las dos cosas
-    // se puede cambiar después desde el cliente. Si se pudiera:
-    //   - poner companyVerified = true convertiría la cuenta en una de ANGED ya
-    //     activada, saltándose la verificación del delegado;
-    //   - poner una tienda real dejaría leer las noticias del delegado de esa
-    //     tienda (noticiasTienda filtra por profile.store) y ensuciaría su censo.
-    // Solo el admin o el backend (Admin SDK) pueden sacarlas de ahí.
+    // Se marcan con profile.companyVerified == false y SIN tienda. De esa marca depende
+    // qué convenio se aplica, así que solo la quita la function `cambiarMiTienda`.
     function esAltaNoVerificada() {
       return 'profile' in request.resource.data &&
              'companyVerified' in request.resource.data.profile &&
@@ -88,15 +70,8 @@ service cloud.firestore {
     }
 
     // ---------- La tienda NO la elige el cliente ----------
-    // ⚠️ SEGURIDAD (auditoría 22-ago-2026). profile.store no es decoración: de él
-    // dependen las noticias que puedes leer (noticiasTienda), el censo del delegado
-    // (delegadoListUsers / delegadoCensusCounts) y quién puede gestionarte
-    // (requireCanManageUser). Mientras el cliente pudo escribirlo, un empleado YA
-    // ACTIVADO se cambiaba de tienda en Ajustes y aparecía en el censo del delegado
-    // nuevo como si este le hubiera verificado, además de leerle sus noticias internas.
-    //
-    // Ahora el único camino es la function `cambiarMiTienda`, que además devuelve la
-    // cuenta a PENDIENTE para que la verifique el delegado de la tienda nueva.
+    // El único camino es la function `cambiarMiTienda`, que comprueba que el centro
+    // existe y que es de esa empresa. De él salen los festivos y el convenio.
     //
     // Se lee con guardas ('profile' in / 'store' in) porque leer una clave ausente NO
     // devuelve null: LANZA, y denegaría escrituras legítimas de perfiles antiguos que
@@ -108,12 +83,6 @@ service cloud.firestore {
       return tiendaDe(request.resource.data) == tiendaDe(resource.data);
     }
 
-    // Tienda del usuario que hace la petición, con las mismas guardas.
-    function miTienda() {
-      let d = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-      return ('profile' in d && 'store' in d.profile) ? d.profile.store : '';
-    }
-
     // ---------- Usuarios ----------
     match /users/{userId} {
       // Lectura PRIVADA: SOLO el propio usuario o el admin. Ningún compañero (ni
@@ -123,37 +92,18 @@ service cloud.firestore {
         isAdmin()
       );
 
-      // Alta: los registros de ANGED nacen desactivados (membership.active ==
-      // false) hasta que un delegado los verifique. Una app antigua (que no
-      // envía membership) no puede crear cuentas: así nadie nace activado.
-      //
-      // EXCEPCIÓN: quien trabaja fuera de ANGED (profile.companyVerified ==
-      // false) nace ACTIVO, porque no existe ningún delegado de FETICO que
-      // pueda activarle la cuenta y se quedaría bloqueado para siempre. Estar
-      // activo NO da acceso a datos de otros usuarios (nadie puede leer perfiles
-      // ajenos): solo desbloquea el calendario propio (libres/vacaciones).
-      // El coste es que un trabajador de ANGED podría darse de alta así para
-      // saltarse al delegado; a cambio pierde su convenio, su tienda y las
-      // noticias de su delegado. La app no le deja cambiarse luego a una
-      // empresa de ANGED (SettingsView), aunque por API sí sería posible.
+      // Alta: cada uno crea el suyo. membership.active solo lo miran las apps 3.14 y
+      // anteriores, y lo pone a true la function `activarCuenta`.
       allow create: if request.auth != null && (
         isAdmin() ||
-        (request.auth.uid == userId &&
-         'membership' in request.resource.data &&
-         (request.resource.data.membership.active == false ||
-          esAltaNoVerificada()))
+        request.auth.uid == userId
       );
 
       // Edición: el propio usuario puede modificar su perfil pero NO membership
       // (ni añadirlo, ni cambiarlo, ni borrarlo) NI su tienda. El admin sí.
       //
-      // La tienda va aparte porque de ella dependen permisos de lectura y el censo
-      // del delegado: se cambia solo por la function `cambiarMiTienda` (ver mismaTienda).
-      //
-      // Además, quien nació como empresa NO verificada tiene que seguir siéndolo:
-      // no puede quitarse la marca ni ponerse una tienda (ver esAltaNoVerificada).
-      // Su cuenta ya está activa sin que nadie la aprobara, así que dejarle
-      // cambiar eso sería saltarse al delegado por la puerta de atrás.
+      // La tienda se cambia solo por la function `cambiarMiTienda` (ver mismaTienda), y
+      // quien nació fuera de ANGED tampoco puede quitarse esa marca por su cuenta.
       allow update: if request.auth != null && (
         isAdmin() ||
         (request.auth.uid == userId &&
@@ -172,14 +122,9 @@ service cloud.firestore {
           request.auth.uid == userId ||
           isAdmin()
         );
-        // Alta/edición: dueño con turno de forma válida. Las cuentas PENDIENTES
-        // sí pueden registrar jornada ('work': el apartado Fichar está abierto
-        // para ellas a propósito), pero NO libres/vacaciones/bajas — eso se
-        // desbloquea al activar la cuenta. El tipo se comprueba ANTES que
-        // isActiveMember() para ahorrarse el get() en el caso común.
+        // Alta/edición: dueño con turno de forma válida.
         allow create, update: if request.auth != null && (
-          (request.auth.uid == userId &&
-           (request.resource.data.type == 'work' || isActiveMember())) ||
+          request.auth.uid == userId ||
           isAdmin()
         ) && validShift(request.resource.data);
       }
@@ -188,8 +133,7 @@ service cloud.firestore {
       // mapa days { "DD": {type, hours, isHA, turn} }. Cargar un año = 12
       // lecturas (antes ~365 con el modelo diario). Las reglas no pueden iterar
       // mapas, así que aquí se valida la FORMA del documento; el detalle por día
-      // lo controla la interfaz (y Fichar está abierto a cuentas pendientes a
-      // propósito, igual que arriba).
+      // lo controla la interfaz.
       match /shiftMonths/{monthId} {
         allow read, delete: if request.auth != null && (
           request.auth.uid == userId ||
@@ -224,7 +168,7 @@ service cloud.firestore {
         resource.data.uid == request.auth.uid ||
         isAdmin()
       );
-      // Creación: solo para uno mismo, con cuenta ACTIVADA y con el storeKey REAL
+      // Creación: solo para uno mismo y con el storeKey REAL
       // de su perfil (impide falsear la sección a la que se enruta la petición).
       //
       // El flujo de "pedir día libre" se retiró del cliente el 28-jul-2026, pero las
@@ -235,7 +179,6 @@ service cloud.firestore {
       // cadenas de hasta 1 MB en su propia petición, inflando coste y almacenamiento.
       allow create: if request.auth != null &&
         request.resource.data.uid == request.auth.uid &&
-        isActiveMember() &&
         request.resource.data.storeKey == myStoreKey() &&
         request.resource.data.keys().hasOnly([
           'uid', 'fullName', 'company', 'store', 'section',
@@ -273,82 +216,6 @@ service cloud.firestore {
       );
     }
 
-    // ---------- Noticias GLOBALES (requiere sesión) ----------
-    // SOLO el admin publica aquí: es el canal "a toda la app". Las noticias de
-    // los delegados van en noticiasTienda (abajo), NUNCA en esta colección.
-    match /noticias/{noticiaId} {
-      allow read: if request.auth != null;
-      // Alta solo admin y con createdAt válido (lo usa la ordenación y la limpieza
-      // programada). isPushRequest, si viene, debe ser booleano.
-      allow create: if isAdmin() &&
-        request.resource.data.createdAt is number &&
-        (!('isPushRequest' in request.resource.data) || request.resource.data.isPushRequest is bool);
-      allow update, delete: if isAdmin();
-    }
-
-    // ---------- Noticias de DELEGADO (por tienda) ----------
-    // noticiasTienda/{id}: cada doc lleva stores[] con las tiendas DESTINO.
-    // Privacidad en servidor: un usuario solo puede leer las noticias cuyo
-    // stores[] contenga SU tienda (el feed consulta con array-contains su
-    // tienda real, así la regla es demostrable). El autor ve las suyas y el
-    // admin todo. Publicar exige ser delegado ACTIVO y que stores[] sea un
-    // subconjunto de sus tiendas autorizadas: ni con la API a mano se puede
-    // publicar a tiendas ajenas ni a toda la app.
-    function myDelegado() {
-      return get(/databases/$(database)/documents/delegados/$(request.auth.uid)).data;
-    }
-    function isActiveDelegado() {
-      return exists(/databases/$(database)/documents/delegados/$(request.auth.uid)) &&
-        myDelegado().active != false;
-    }
-
-    // La cuenta tiene que estar ACTIVADA para leer: si bastara con estar registrado,
-    // cualquiera podría darse de alta eligiendo una tienda y leerle las noticias
-    // internas a su delegado sin que nadie le hubiera verificado (auditoría 22-ago-2026).
-    // Ahora la tienda solo la fija `cambiarMiTienda` (que deja la cuenta pendiente), así
-    // que "activo + tienda X" significa de verdad "un delegado de X me verificó".
-    // isActiveMember() y miTienda() leen el MISMO documento: get() se cachea por
-    // petición, así que las dos juntas siguen contando como UNA lectura.
-    match /noticiasTienda/{noticiaId} {
-      allow read: if request.auth != null && (
-        isAdmin() ||
-        resource.data.authorUid == request.auth.uid ||
-        (isActiveMember() && miTienda() in resource.data.stores)
-      );
-      // ⚠️ SEGURIDAD (auditoría 25-oct-2026, H-01). La lista de campos es CERRADA:
-      // antes un delegado podía añadir por la API cualquier campo, incluido `linkUrl`,
-      // que el Resumen pinta como botón "Ver más información". Con Capacitor ≤ 8.3.4
-      // (CVE-2026-103922) un enlace a https://localhost/_capacitor_http_interceptor_
-      // cargaba una web ajena DENTRO de la app Android, con acceso a la sesión. Los
-      // campos son exactamente los que ha escrito la app en cualquier versión (revisado
-      // en el historial de DelegadoNoticiasView/DelegadosView): no ampliar sin mirarlo.
-      allow create: if request.auth != null && (
-        isAdmin() ||
-        (isActiveDelegado() &&
-         request.resource.data.keys().hasOnly([
-           'title', 'desc', 'imageUrl', 'stores', 'authorUid', 'authorName',
-           'date', 'createdAt', 'isPushRequest', 'sendPush'
-         ]) &&
-         request.resource.data.authorUid == request.auth.uid &&
-         request.resource.data.stores is list &&
-         request.resource.data.stores.size() > 0 &&
-         myDelegado().stores.hasAll(request.resource.data.stores) &&
-         request.resource.data.createdAt is number &&
-         request.resource.data.title is string && request.resource.data.title.size() <= 200 &&
-         request.resource.data.desc is string && request.resource.data.desc.size() <= 5000 &&
-         (!('imageUrl' in request.resource.data) || request.resource.data.imageUrl == null ||
-           request.resource.data.imageUrl is string) &&
-         (!('sendPush' in request.resource.data) || request.resource.data.sendPush is bool) &&
-         (!('isPushRequest' in request.resource.data) || request.resource.data.isPushRequest is bool))
-      );
-      // Sin ediciones (se borra y se vuelve a publicar); borra el autor o el admin.
-      allow update: if isAdmin();
-      allow delete: if request.auth != null && (
-        isAdmin() ||
-        resource.data.authorUid == request.auth.uid
-      );
-    }
-
     // ---------- Licencias (requiere sesión) ----------
     // El contenido de permisos se sirve ya ESTÁTICO desde constants/licenciasData.js:
     // la app actual no lee esta colección (se retiraron subscribeToLicencias y compañía).
@@ -365,31 +232,9 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // ---------- Delegados ----------
-    // delegados/{uid} define qué tiendas gestiona cada delegado. El propio
-    // delegado lo lee (así su app sabe si mostrarle la pestaña "Delegados");
-    // solo el admin lo escribe (en la práctica, vía la función adminSetDelegado).
-    match /delegados/{delegadoId} {
-      allow read: if request.auth != null && (request.auth.uid == delegadoId || isAdmin());
-      allow write: if isAdmin();
-    }
-
-    // ---------- Censo de afiliación (delegados) ----------
-    // censos/{uid}: UN solo documento por delegado con sus "futuros usuarios"
-    // apuntados a mano, agrupados por tienda. Diseño de coste mínimo: cargar el
-    // censo entero = 1 lectura; cada alta/baja de futuro = 1 escritura. Solo el
-    // dueño (o el admin) lo lee y escribe, y solo con los campos previstos.
-    //
-    // Escribir exige ser delegado ACTIVO (auditoría 25-oct-2026): antes bastaba con que
-    // el uid coincidiera, así que cualquier usuario podía crearse un censo de hasta 1 MB.
-    // La lectura no lo exige a propósito: un delegado retirado puede seguir viendo lo que
-    // apuntó (y pedir que se borre), pero ya no añadir a nadie.
-    match /censos/{censoId} {
-      allow read: if request.auth != null && (request.auth.uid == censoId || isAdmin());
-      allow write: if request.auth != null &&
-        ((request.auth.uid == censoId && isActiveDelegado()) || isAdmin()) &&
-        request.resource.data.keys().hasOnly(['prospects', 'updatedAt']);
-    }
+    // (Las noticias, los delegados y su censo —colecciones noticias, noticiasTienda,
+    // delegados y censos— se eliminaron el 27-dic-2026. Sin regla propia, las cierra a
+    // los usuarios el "denegar todo" del final.)
 
     // ---------- HEREDADO: caché del asistente de IA (eliminado el 28-jul-2026) ----------
     // Nada la escribe ya. Confirmada vacía (8 días seguidos en 0 antes de retirar

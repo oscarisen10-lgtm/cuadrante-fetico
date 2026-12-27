@@ -49,8 +49,7 @@ export const perfilDesdeFormulario = (formData, { email, otrasEmpresas = [] }) =
         // Marca explícita de "no conocemos su convenio": manda sobre el nombre, que
         // lo escribe el usuario y podría coincidir con una de ANGED (hasKnownConvenio).
         companyVerified: false,
-        // Sin centro ni rango: fuera de ANGED no calculan nada. El centro VACÍO
-        // además evita que se le colaran las noticias del delegado de una tienda.
+        // Sin centro ni rango: fuera de ANGED no calculan nada.
         store: '',
         rank: '',
         fechaAlta,
