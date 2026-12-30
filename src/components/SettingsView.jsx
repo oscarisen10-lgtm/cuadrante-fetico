@@ -8,6 +8,7 @@ import { setHapticsEnabled, isHapticsEnabled, hapticLight } from '../utils/hapti
 import { compartirPorWhatsApp, copiarEnlace } from '../services/compartir';
 import { CuentaCard } from './CuentaCard';
 import { MiPuesto } from './MiPuesto';
+import { AjusteAnuncios } from './AjusteAnuncios';
 
 export const SettingsView = React.memo(function SettingsView({ user, settings, saveToCloud, applyProfileLocally, onOpenGuide, onCuenta }) {
   // Sin cuenta (15-dic-2026): empresa, tienda y sección van con la cuenta, y
@@ -237,6 +238,8 @@ export const SettingsView = React.memo(function SettingsView({ user, settings, s
           )}
 
           {/* Los minutos de descanso se eligen ahora en Fichar (TrackerView). */}
+
+          {esInvitado && <AjusteAnuncios />}
 
           {/* Tutorial — vuelve a empezar desde la bienvenida. Siempre disponible,
               también para cuentas pendientes (Ajustes nunca está bloqueado). */}

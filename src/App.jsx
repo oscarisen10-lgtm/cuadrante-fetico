@@ -18,6 +18,7 @@ import { NavItem, LoadingLogo } from './components/UIComponents';
 import { ToastContainer, ConfirmDialog } from './components/Toast';
 import { DashboardView } from './components/DashboardView';
 import { useScreenTips } from './hooks/useScreenTips';
+import { useAnuncios } from './hooks/useAnuncios';
 import { toast } from './services/toastBus';
 import { diasParaSubir } from './services/almacenLocal';
 
@@ -126,6 +127,10 @@ function AppContent({ user, datos, authHook, invitado }) {
   // Cada pantalla explica lo suyo la primera vez que se abre; el botón de Ajustes
   // lo devuelve al principio para verlo las veces que haga falta.
   const { tip, dismiss: dismissTip, restart: restartTips } = useScreenTips();
+
+  // Anuncios (30-dic-2026): solo sin cuenta y solo al cambiar de pantalla.
+  const { pathname } = useLocation();
+  useAnuncios({ activo: esInvitado && !altaPendiente, bloqueado: !!tip || !!pantallaCuenta, ruta: pathname });
 
   useEffect(() => {
     const checkNetwork = async () => {

@@ -5,7 +5,22 @@
   "ios": {
     "contentInset": "never",
     "allowsLinkPreview": false,
-    "scrollEnabled": false
+    "scrollEnabled": false,
+    "includePlugins": [
+      "@capacitor-community/fcm",
+      "@capacitor/app",
+      "@capacitor/filesystem",
+      "@capacitor/haptics",
+      "@capacitor/local-notifications",
+      "@capacitor/network",
+      "@capacitor/preferences",
+      "@capacitor/push-notifications",
+      "@capacitor/share",
+      "@capacitor/splash-screen",
+      "@capacitor/text-zoom",
+      "@capgo/capacitor-native-biometric",
+      "@capgo/capacitor-social-login"
+    ]
   },
   "server": {
     "iosScheme": "capacitor",

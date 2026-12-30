@@ -4,4 +4,6 @@
     <string name="title_activity_main">Mi Cuadrante</string>
     <string name="package_name">com.cuadrantefetico.app</string>
     <string name="custom_url_scheme">com.cuadrantefetico.app</string>
+    <!-- AdMob: identificador DE PRUEBA de Google hasta tener el real (ver src/services/anuncios.js). -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
 </resources>
