@@ -15,12 +15,13 @@
 // la app deja de ofrecer los planes; la nube sigue funcionando igual.
 export const FIN_PROMO = Date.parse('2028-01-01T00:00:00+01:00');
 
-// Lo que da tener cuenta. Sin ella se usan Resumen, Fichar, Agenda, Permisos del
+// Lo que se enseña arriba de los planes, con las palabras de Óscar (30-dic-2026).
+// Sin cuenta se usan Resumen, Fichar, Agenda, Permisos del
 // Estatuto y Ajustes, todo guardado en el móvil.
 export const VENTAJAS_SUSCRIPCION = [
-  'Copia en la nube y en varios móviles',
-  'Objetivos y festivos de tu empresa y tu tienda',
-  'Permisos de tu convenio',
+  'Guardado en la nube',
+  'Copia de seguridad',
+  'Sin anuncios',
 ];
 
 export const PLANES = [
