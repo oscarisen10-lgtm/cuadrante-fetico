@@ -3,11 +3,12 @@ import { Capacitor } from '@capacitor/core';
 /**
  * AdMob (solo Android por ahora; en iPhone y web no hay anuncios).
  *
- * ⚠️ Estos son los identificadores DE PRUEBA de Google. Los reales se ponen aquí y en
- * android/app/src/main/res/values/strings.xml (admob_app_id), y `DE_PRUEBA` pasa a
- * false, solo cuando Óscar tenga la cuenta de AdMob y el alta en Hacienda.
+ * El bloque es el REAL de Óscar, pero con `DE_PRUEBA` la librería pide en su lugar el
+ * anuncio de ejemplo de Google: no se gana nada y no hay riesgo de que la cuenta se
+ * bloquee por tocar anuncios propios al probar. Pasa a false solo cuando Óscar tenga
+ * el alta en Hacienda y lo diga.
  */
-const BLOQUE_PANTALLA_COMPLETA = 'ca-app-pub-3940256099942544/1033173712';
+const BLOQUE_PANTALLA_COMPLETA = 'ca-app-pub-8874717205843766/8902879069';
 const DE_PRUEBA = true;
 
 export const hayAnuncios = () => Capacitor.getPlatform() === 'android';
