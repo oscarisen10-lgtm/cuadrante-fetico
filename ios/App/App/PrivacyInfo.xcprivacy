@@ -3,13 +3,15 @@
 <!--
   Manifiesto de privacidad de la app (auditoría 25-oct-2026, H-27).
 
-  Capacitor y Firebase traen el suyo; este declara lo que es de la APP:
+  Capacitor, Firebase y AdMob traen el suyo; este declara lo que es de la APP:
   - APIs "con motivo declarado" que usa algún plugin sin manifiesto propio:
     @capacitor/filesystem lee fechas de ficheros (stat) al escribir el PDF anual.
   - Los datos que la app recoge. TIENE QUE COINCIDIR con las etiquetas de privacidad de
     App Store Connect y con public/privacidad.html: si se añade o quita un dato, tocar
     los tres sitios.
-  Nada se usa para rastrear (tracking) ni se comparte con terceros para publicidad.
+  Nada se usa para rastrear (tracking): los anuncios se piden sin personalizar (npa en
+  src/services/anuncios.js). Lo que recoge AdMob para publicidad va en su propio manifiesto,
+  pero también hay que marcarlo en las etiquetas de App Store Connect.
 -->
 <plist version="1.0">
 <dict>

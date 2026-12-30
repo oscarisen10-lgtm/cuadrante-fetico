@@ -1,18 +1,26 @@
 import { Capacitor } from '@capacitor/core';
 
 /**
- * AdMob (solo Android por ahora; en iPhone y web no hay anuncios).
+ * AdMob en Android y iPhone (en la web no hay anuncios).
  *
  * Anuncios REALES desde el 30-dic-2026 (Óscar: alta en Hacienda hecha). ⚠️ Nadie debe
  * tocar sus propios anuncios: AdMob bloquea la cuenta. Probar en el emulador, que
  * Google trata como dispositivo de prueba. Ojo: ahí la librería pide el bloque real aunque
  * `DE_PRUEBA` sea true; para forzar un anuncio de ejemplo hay que poner el bloque de
  * prueba de Google (ca-app-pub-3940256099942544/1033173712) un momento.
+ *
+ * iPhone: `isTesting: true` enseña el anuncio de ejemplo de Google. Está así SOLO para la
+ * prueba en TestFlight; pasarlo a false antes de enviar la app a revisión.
+ * `npa` pide anuncios sin personalizar: así no se rastrea a nadie y Apple no exige el
+ * aviso «¿Permitir que la app te rastree?». Si se quita, hay que pedir ese permiso
+ * (NSUserTrackingUsageDescription) y cambiar las etiquetas de privacidad de la App Store.
  */
-const BLOQUE_PANTALLA_COMPLETA = 'ca-app-pub-8874717205843766/8902879069';
-const DE_PRUEBA = false;
+const ANUNCIO = {
+  android: { adId: 'ca-app-pub-8874717205843766/8902879069', isTesting: false },
+  ios: { adId: 'ca-app-pub-8874717205843766/2245080725', isTesting: true, npa: true },
+};
 
-export const hayAnuncios = () => Capacitor.getPlatform() === 'android';
+export const hayAnuncios = () => Capacitor.getPlatform() in ANUNCIO;
 
 let arranque = null;      // promesa de la puesta en marcha (consentimiento + SDK)
 let admob = null;         // { AdMob } ya en marcha. Nunca se resuelve una promesa con el
@@ -25,7 +33,7 @@ const cargar = async () => {
   if (!admob || cargado || cargando) return;
   cargando = true;
   try {
-    await admob.AdMob.prepareInterstitial({ adId: BLOQUE_PANTALLA_COMPLETA, isTesting: DE_PRUEBA });
+    await admob.AdMob.prepareInterstitial(ANUNCIO[Capacitor.getPlatform()]);
     cargado = true;
   } catch (e) {
     console.warn('Anuncio sin cargar:', e?.message || e); // se reintenta en el siguiente cambio de pestaña
