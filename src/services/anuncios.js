@@ -3,13 +3,14 @@ import { Capacitor } from '@capacitor/core';
 /**
  * AdMob (solo Android por ahora; en iPhone y web no hay anuncios).
  *
- * El bloque es el REAL de Óscar, pero con `DE_PRUEBA` la librería pide en su lugar el
- * anuncio de ejemplo de Google: no se gana nada y no hay riesgo de que la cuenta se
- * bloquee por tocar anuncios propios al probar. Pasa a false solo cuando Óscar tenga
- * el alta en Hacienda y lo diga.
+ * Anuncios REALES desde el 30-dic-2026 (Óscar: alta en Hacienda hecha). ⚠️ Nadie debe
+ * tocar sus propios anuncios: AdMob bloquea la cuenta. Probar en el emulador, que
+ * Google trata como dispositivo de prueba. Ojo: ahí la librería pide el bloque real aunque
+ * `DE_PRUEBA` sea true; para forzar un anuncio de ejemplo hay que poner el bloque de
+ * prueba de Google (ca-app-pub-3940256099942544/1033173712) un momento.
  */
 const BLOQUE_PANTALLA_COMPLETA = 'ca-app-pub-8874717205843766/8902879069';
-const DE_PRUEBA = true;
+const DE_PRUEBA = false;
 
 export const hayAnuncios = () => Capacitor.getPlatform() === 'android';
 
@@ -56,7 +57,9 @@ export const prepararAnuncios = () => {
 
 /** Enseña el anuncio si hay uno cargado. Devuelve si se ha enseñado. */
 export const mostrarAnuncio = async () => {
-  if (!admob || !cargado) { cargar(); return false; }
+  // Si no llegó a arrancar (p. ej. se abrió sin conexión), se reintenta ahora.
+  if (!admob) { prepararAnuncios(); return false; }
+  if (!cargado) { cargar(); return false; }
   cargado = false;
   try {
     await admob.AdMob.showInterstitial();
