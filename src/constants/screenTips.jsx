@@ -38,10 +38,10 @@ export const WELCOME_TIP = {
 export const SCREEN_TIPS = {
   // El Resumen se explica barra por barra. Los pasos `optional` desaparecen si esa
   // barra no existe para el puesto del usuario (los días HA y los findes de calidad
-  // no los tienen todos los rangos); si no queda ninguna —ECI, que aún no tiene
-  // gráfico, o cuentas que solo ven noticias—, el aviso no llega a salir.
+  // no los tienen todos los rangos); si no queda ninguna, el aviso no llega a salir.
   //
-  // Los pasos "-libre" son la versión para quien trabaja FUERA de ANGED: de su
+  // Los pasos "-libre" son la versión para quien no tiene objetivos de convenio
+  // (fuera de ANGED, y El Corte Inglés): de su
   // convenio no sabemos nada, así que no se le puede hablar de "lo que marca tu
   // convenio". El Resumen les pone ese sufijo en el data-tour (ver DashboardView),
   // de modo que cada usuario recibe solo la mitad que le corresponde y la otra se
@@ -62,14 +62,13 @@ export const SCREEN_TIPS = {
           </p>
         ),
       },
-      // ── Aviso de "sin objetivos" (solo empresas de fuera que no los han puesto) ──
+      // ── Aviso de "sin objetivos" (quien se los pone a mano y aún no lo ha hecho) ──
       {
         target: '[data-tour="res-sin-objetivos"]',
         optional: true,
         text: (
           <p>
-            Como tu empresa no está entre las que conocemos, <strong>no sabemos tu convenio</strong>{' '}
-            ni los objetivos que te tocan. Puedes escribirlos tú en{' '}
+            Aquí verás cómo vas con <strong>tus objetivos del año</strong>. Los pones tú en{' '}
             <strong>Ajustes → Mis Objetivos</strong>, y entonces esta pantalla te irá midiendo sobre
             ellos.
           </p>
@@ -431,8 +430,8 @@ export const SCREEN_TIPS = {
         optional: true,
         text: (
           <p>
-            Tu <strong>empresa, puesto, tienda y sección</strong>. De aquí salen los objetivos de
-            convenio que ves en el Resumen y los festivos locales de tu calendario, así que mantenlo
+            Tu <strong>empresa, puesto, tienda y sección</strong>. De aquí salen las condiciones de
+            tu convenio y los festivos locales de tu calendario, así que mantenlo
             al día si cambias de destino.
           </p>
         ),
@@ -443,7 +442,7 @@ export const SCREEN_TIPS = {
         optional: true,
         text: (
           <p>
-            Tu <strong>empresa</strong>. Como no está entre las que tenemos modeladas, no hay
+            Tu <strong>empresa</strong>. Escríbela tú: si conocemos su convenio, la app te aplica sus condiciones. Si no, no hay
             convenio del que sacar tus objetivos ni tienda de la que sacar festivos locales: solo
             nos sirve para identificarte.
           </p>
@@ -462,7 +461,7 @@ export const SCREEN_TIPS = {
         ),
       },
       {
-        // Solo existe para las empresas de fuera: los de ANGED ya tienen convenio.
+        // Quien no tiene objetivos de convenio: empresas de fuera y El Corte Inglés.
         target: '[data-tour="set-objetivos"]',
         optional: true,
         text: (

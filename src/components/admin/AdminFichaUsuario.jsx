@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, User, AlertTriangle } from 'lucide-react';
 import { cargarFichaUsuario } from '../../services/firebaseService';
 import { computeShiftStats } from '../../hooks/useShifts';
-import { hasKnownConvenio, resolveTargets } from '../../constants/config';
+import { hasKnownConvenio, tieneObjetivosDeConvenio, resolveTargets } from '../../constants/config';
 import { formatStoreName } from '../../constants/stores';
 import { formatTotalTime } from '../../utils/dateUtils';
 import { haceCuanto, jornadaDeUsuario, horasYMinutos } from '../../utils/adminUsuarios';
@@ -63,6 +63,7 @@ export function AdminFichaUsuario() {
   const volver = () => navigate(-1);
   const p = ficha?.profile;
   const conConvenio = p ? hasKnownConvenio(p) : false;
+  const objetivosDeConvenio = p ? tieneObjetivosDeConvenio(p) : false;
   const jornada = p ? jornadaDeUsuario(p, resolveTargets(p)) : null;
 
   return (
@@ -107,7 +108,7 @@ export function AdminFichaUsuario() {
             <p className="text-[10px] text-slate-500 leading-snug mt-1">
               {!jornada && 'No tiene jornada puesta ni objetivos de horas y días de los que sacarla.'}
               {jornada?.origen === 'puesta' && 'La jornada que ha puesto en Ajustes.'}
-              {jornada?.origen === 'media' && `De media: ${resolveTargets(p).horas} h al año entre ${resolveTargets(p).trabajados} días trabajados${conConvenio ? ' del convenio' : ''}.`}
+              {jornada?.origen === 'media' && `De media: ${resolveTargets(p).horas} h al año entre ${resolveTargets(p).trabajados} días trabajados${objetivosDeConvenio ? ' del convenio' : ''}.`}
             </p>
           </div>
 
@@ -126,8 +127,8 @@ export function AdminFichaUsuario() {
                 <p className="text-[10px] text-slate-500 px-2">No tiene días apuntados en {anio}.</p>
               )}
               {stats.targets
-                ? <ObjetivosAnio user={p} stats={stats} deOtro titulo={conConvenio ? 'Objetivos del convenio' : 'Sus objetivos'} />
-                : <p className="text-[11px] text-slate-500 px-2">No tiene objetivos: su empresa no tiene convenio en la app y no los ha puesto a mano.</p>}
+                ? <ObjetivosAnio user={p} stats={stats} deOtro titulo={objetivosDeConvenio ? 'Objetivos del convenio' : 'Sus objetivos'} />
+                : <p className="text-[11px] text-slate-500 px-2">No ha puesto sus objetivos en Ajustes.</p>}
             </>
           )}
         </>

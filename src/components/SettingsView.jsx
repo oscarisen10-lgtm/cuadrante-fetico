@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
-import { Settings, Building2, Trash2, AlertTriangle, Fingerprint, Store, ChevronDown, HelpCircle, Target, Share2, Link2, CalendarDays, Clock, ShieldCheck } from 'lucide-react';
-import { COMPANY_RULES, hasKnownConvenio, CUSTOM_TARGET_FIELDS, OTHER_COMPANY, isKnownCompany, buscarEnLista, limpiarNombreEmpresa, isAdminUser, URL_PRIVACIDAD, URL_SOPORTE, URL_CONDICIONES, jornadaDiariaDe, JORNADA_DIARIA_MAXIMA } from '../constants/config';
-import { useOtrasEmpresas } from '../hooks/useOtrasEmpresas';
-import { storesForCompany, formatStoreName } from '../constants/stores';
-import { deleteUserAccount, cambiarMiTienda } from '../services/firebaseService';
+import { Settings, Building2, Trash2, AlertTriangle, Fingerprint, HelpCircle, Target, Share2, Link2, CalendarDays, Clock, ShieldCheck } from 'lucide-react';
+import { hasKnownConvenio, tieneObjetivosDeConvenio, CUSTOM_TARGET_FIELDS, isAdminUser, URL_PRIVACIDAD, URL_SOPORTE, URL_CONDICIONES, jornadaDiariaDe, JORNADA_DIARIA_MAXIMA } from '../constants/config';
+import { deleteUserAccount } from '../services/firebaseService';
 import { esCancelacion } from '../services/socialLogin';
 import { toast } from '../services/toastBus';
 import { setHapticsEnabled, isHapticsEnabled, hapticLight } from '../utils/haptics';
 import { compartirPorWhatsApp, copiarEnlace } from '../services/compartir';
 import { CuentaCard } from './CuentaCard';
+import { MiPuesto } from './MiPuesto';
 
 export const SettingsView = React.memo(function SettingsView({ user, settings, saveToCloud, applyProfileLocally, onOpenGuide, onCuenta }) {
   // Sin cuenta (15-dic-2026): empresa, tienda y sección van con la cuenta, y
@@ -36,31 +35,6 @@ export const SettingsView = React.memo(function SettingsView({ user, settings, s
   // Empresa de fuera de ANGED: no conocemos su convenio, así que solo tiene el
   // nombre de su empresa (a mano) y los objetivos que se fije él.
   const esOtraEmpresa = !hasKnownConvenio(user);
-  const currentCompany = user?.company || "Supercor";
-  // Sin respaldo a "Personal de fresco": era MENTIRA sobre lo guardado. Un perfil sin
-  // rango se pintaba como si tuviera ese, así que nadie sabía que le faltaba —y como
-  // solo se guarda al tocar el desplegable, podía no llegar a guardarse nunca. Vacío
-  // pinta "Selecciona tu rango...", que sí dice la verdad.
-  const currentRank = user?.rank || "";
-  const currentStore = user?.store || "";
-
-  // Qué marca el desplegable de empresa. Quien está fuera de ANGED puede tener el
-  // nombre de una empresa de la lista (Mercadona, o una que añadió el admin) o uno
-  // escrito a mano ("Bar Paco"): en el segundo caso no hay opción que le corresponda,
-  // así que se marca "Otra empresa" y el nombre real vive en el campo de al lado.
-  // Lo escrito a mano lo ve el admin en su pantalla Empresas y puede añadirlo a la
-  // lista (decisión de Óscar, 15-dic-2026). Sin cuenta no hay empresa: no se lee.
-  const otrasEmpresas = useOtrasEmpresas(!esInvitado);
-  const empresaDeLaLista = esOtraEmpresa ? buscarEnLista(user?.company, otrasEmpresas) : null;
-  const valorEmpresa = esOtraEmpresa
-    ? (empresaDeLaLista ?? OTHER_COMPANY)
-    : currentCompany;
-
-  // ¿Hay algo que enseñar junto a la empresa? El rango si es de ANGED, o el nombre
-  // a mano si su empresa no está en la lista. Con Mercadona no hay ni una cosa ni
-  // la otra y el desplegable ocupa el ancho entero.
-  const segundaColumna = !esOtraEmpresa || !empresaDeLaLista;
-
   // Solo los campos que de verdad cambian: `user` lleva `uid` e `isAdminClaim`
   // (los añade useAuth al leer el snapshot), y si se hiciera spread del objeto
   // entero esos dos acabarían guardados dentro de profile en Firestore.
@@ -68,60 +42,10 @@ export const SettingsView = React.memo(function SettingsView({ user, settings, s
     saveToCloud({ profile: updates });
   };
 
-  // La TIENDA no se puede escribir desde el cliente (firestore.rules): va por una
-  // function, que comprueba que el centro existe y es de esa empresa.
-  const [cambiandoTienda, setCambiandoTienda] = useState(false);
-
-  // `localPatch` existe porque el servidor hace MÁS que lo enviado: al salir de ANGED
-  // vacía también rango y marca companyVerified. Pintar solo `updates` dejaría la
-  // pantalla a medias (seguiría enseñando el desplegable de rango de una empresa que
-  // ya no es la suya) hasta que llegara el snapshot.
-  const handleStoreChange = async (updates, localPatch = updates) => {
-    setCambiandoTienda(true);
-    try {
-      await cambiarMiTienda(updates);
-      // El servidor ya lo ha guardado: píntalo sin esperar al onSnapshot. Sin esto,
-      // el desplegable seguía en la empresa vieja hasta que llegara el snapshot —y
-      // si la conexión estaba dormida, hasta reabrir la app.
-      applyProfileLocally(localPatch);
-      toast('Guardado.', 'success');
-    } catch (error) {
-      toast('No se pudo guardar el cambio: ' + (error?.message || error), 'error');
-    }
-    setCambiandoTienda(false);
-  };
-
-  // Cambiar de EMPRESA pasa por la misma function que la tienda, porque las dos cosas
-  // van juntas: cada empresa tiene sus centros, así que la tienda se vacía y hay que
-  // reelegirla. Y desde el 28-ago-2026 también cubre entrar y salir de ANGED.
-  const handleCompanyChange = (newCompany) => {
-    // Fuera de ANGED es todo lo que no tiene convenio conocido: "Otra empresa" y
-    // también las cadenas que salen por su nombre (Mercadona, Lidl…). Todas reciben
-    // el mismo trato — sin tienda, sin rango y con la cuenta activa.
-    if (!isKnownCompany(newCompany)) {
-      // Fuera de ANGED no hay convenio: el servidor vacía tienda y rango.
-      handleStoreChange(
-        { company: newCompany, store: "" },
-        { company: newCompany, store: "", rank: "", companyVerified: false }
-      );
-      return;
-    }
-    // El rango se VACÍA, no se elige por él. Antes se ponía el PRIMERO del convenio
-    // nuevo (Object.keys(...)[0]), que en Supercor, S. Romero y ECI es "Jefes": quien
-    // cambiaba de empresa en Ajustes quedaba guardado como jefe sin enterarse, con los
-    // objetivos de ese puesto (235 días trabajados frente a 258 del personal base).
-    // Vacío obliga a elegir, igual que en el alta.
-    handleStoreChange(
-      { company: newCompany, rank: "", store: "" },
-      { company: newCompany, rank: "", store: "", companyVerified: true }
-    );
-  };
-
   // Los campos de texto se guardan al SALIR del campo (onBlur), no en cada tecla:
   // cada guardado es una escritura en Firestore. Mientras no se estén editando, el
   // borrador es null y el input muestra lo guardado en el perfil; así el campo se
   // rellena solo cuando el perfil llega de la nube después de montar la pantalla.
-  const [companyDraft, setCompanyDraft] = useState(null);
   const [targetsDraft, setTargetsDraft] = useState({});
   // Jornada diaria (solo sin cuenta): de ella sale su saldo de horas en el Resumen.
   // En horas y minutos, como la Agenda (una jornada de 4h20 tiene que poder ponerse).
@@ -155,8 +79,6 @@ export const SettingsView = React.memo(function SettingsView({ user, settings, s
     setTargetsDraft({});
     handleProfileChange({ customTargets: limpios });
   };
-
-  const sortedStores = [...storesForCompany(currentCompany)].sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div className="flex flex-col space-y-5 animate-in fade-in duration-300 pb-20">
@@ -199,144 +121,7 @@ export const SettingsView = React.memo(function SettingsView({ user, settings, s
                 <span className="text-xs font-bold text-white uppercase leading-none">{esInvitado ? "Mi Contrato" : esOtraEmpresa ? "Mi Empresa" : "Mi Puesto"}</span>
              </div>
 
-             {/* Fuera de ANGED no se enseñan rango, centro ni sección: no calculan nada
-                 y pueden no venir a cuento (un camarero no tiene "sección de
-                 charcutería"). Lo que sí se enseña siempre es la EMPRESA.
-
-                 Empresa: SIEMPRE visible, también fuera de ANGED. Hasta el 28-ago-2026
-                 quien se registraba en "Otra empresa" solo veía un campo de texto y se
-                 quedaba encerrado ahí. Ahora se entra y se sale por aquí. */}
-             {!esInvitado && (<>
-             <div className={segundaColumna ? "grid grid-cols-2 gap-3" : ""}>
-               <div className="flex flex-col space-y-1">
-                  <span className="text-[9px] text-white/60 uppercase font-black tracking-widest ml-1">Empresa</span>
-                  <select
-                    value={valorEmpresa}
-                    disabled={cambiandoTienda}
-                    onChange={(e) => handleCompanyChange(e.target.value)}
-                    className="w-full bg-white/10 border border-white/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)] p-2 rounded-xl text-xs outline-none text-white appearance-none"
-                  >
-                    {/* Agrupadas como en el registro: son 26 y el grupo explica por qué
-                        unas piden centro y rango y otras no. */}
-                    <optgroup label="Con convenio en la app">
-                      {Object.keys(COMPANY_RULES).map(c => <option key={c} value={c} className="text-slate-800">{c}</option>)}
-                    </optgroup>
-                    <optgroup label="Otras empresas">
-                      {otrasEmpresas.map(c => <option key={c} value={c} className="text-slate-800">{c}</option>)}
-                      <option value={OTHER_COMPANY} className="text-slate-800">{OTHER_COMPANY}</option>
-                    </optgroup>
-                  </select>
-               </div>
-               {/* La segunda columna solo existe si tiene algo que decir: el rango
-                   (ANGED) o el nombre a mano (empresa que no está en la lista). Quien
-                   elige Mercadona no necesita ninguna de las dos, y una celda vacía a
-                   media pantalla se lee como un campo que falta. */}
-               {segundaColumna && (
-                 <div className="flex flex-col space-y-1">
-                    {esOtraEmpresa ? (
-                      <>
-                        <label htmlFor="mi-empresa-nombre" className="text-[9px] text-white/60 uppercase font-black tracking-widest ml-1">¿Cuál es tu empresa?</label>
-                        <input
-                          id="mi-empresa-nombre"
-                          type="text"
-                          value={companyDraft ?? (user?.company === OTHER_COMPANY ? "" : (user?.company || ""))}
-                          maxLength={60}
-                          placeholder="Escribe su nombre"
-                          onChange={(e) => setCompanyDraft(e.target.value)}
-                          onBlur={() => {
-                            if (companyDraft === null) return;
-                            setCompanyDraft(null);
-                            // Si ya está en la lista ("mercadona" → "Mercadona"), se
-                            // guarda con el nombre de la lista y el desplegable la marca.
-                            const limpio = limpiarNombreEmpresa(companyDraft);
-                            const nombre = buscarEnLista(limpio, otrasEmpresas) ?? (limpio || OTHER_COMPANY);
-                            if (nombre !== user?.company) handleProfileChange({ company: nombre, companyVerified: false });
-                          }}
-                          className="w-full bg-white/10 border border-white/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)] p-2 rounded-xl text-xs outline-none text-white placeholder:text-white/25 font-medium"
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-[9px] text-white/60 uppercase font-black tracking-widest ml-1">Rango</span>
-                        <select
-                          value={currentRank}
-                          onChange={(e) => handleProfileChange({ rank: e.target.value })}
-                          className="w-full bg-white/10 border border-white/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)] p-2 rounded-xl text-xs outline-none text-white appearance-none"
-                        >
-                          {/* Solo se ve mientras no haya rango guardado (recién cambiada
-                              la empresa): sin ella, el desplegable enseñaría el primero
-                              de la lista como si fuera el suyo. */}
-                          {!currentRank && <option value="" disabled className="text-slate-800">Selecciona tu rango...</option>}
-                          {Object.keys(COMPANY_RULES[currentCompany] || {}).map(r => <option key={r} value={r} className="text-slate-800">{r}</option>)}
-                        </select>
-                      </>
-                    )}
-                 </div>
-               )}
-             </div>
-
-             {/* Empresa escrita a mano: el admin la ve en su pantalla Empresas y puede
-                 añadirla a la lista para todos (decisión de Óscar, 15-dic-2026). */}
-             {esOtraEmpresa && !empresaDeLaLista && (
-               <p data-testid="aviso-empresa-nueva" className="text-[10px] text-white/55 leading-snug -mt-1 ml-1">
-                 {user?.company && user.company !== OTHER_COMPANY
-                   ? <>«{user.company}» aún no está en la lista. El administrador la revisará para añadirla.</>
-                   : <>Escribe el nombre de tu empresa y el administrador la añadirá a la lista.</>}
-               </p>
-             )}
-
-             {!esOtraEmpresa && (
-               <>
-
-                 <div className="flex flex-col space-y-1 mt-1">
-                   <span className="text-[9px] text-white/60 uppercase font-black tracking-widest ml-1 flex items-center gap-1">
-                     <Store size={10} className="text-marca-500"/> Centro / Tienda
-                   </span>
-                   <div className="relative">
-                     <select
-                       value={currentStore}
-                       disabled={cambiandoTienda}
-                       onChange={(e) => handleStoreChange({ store: e.target.value })}
-                       className="w-full bg-white/10 border border-white/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)] p-2.5 pr-8 rounded-xl text-xs outline-none text-white appearance-none font-medium"
-                     >
-                       <option value="" disabled className="text-slate-800">Selecciona tu tienda...</option>
-                       {sortedStores.map(s => (
-                         <option key={s.name} value={s.name} className="text-slate-800">{formatStoreName(s.name)}</option>
-                       ))}
-                     </select>
-                     <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-white/30">
-                       <ChevronDown size={14} />
-                     </div>
-                   </div>
-                 </div>
-
-                 <div className="flex flex-col space-y-1 mt-1">
-                   <span className="text-[9px] text-white/60 uppercase font-black tracking-widest ml-1 flex items-center gap-1">
-                     <Store size={10} className="text-marca-500"/> Sección
-                   </span>
-                   <div className="relative">
-                     <select
-                       value={user?.section || "Sin especificar"}
-                       onChange={(e) => handleProfileChange({ section: e.target.value })}
-                       className="w-full bg-white/10 border border-white/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)] p-2.5 pr-8 rounded-xl text-xs outline-none text-white appearance-none font-medium"
-                     >
-                       <option value="Sin especificar" className="text-slate-800">Sin especificar</option>
-                       <option value="Charcutería" className="text-slate-800">Charcutería</option>
-                       <option value="Carnicería" className="text-slate-800">Carnicería</option>
-                       <option value="Pescadería" className="text-slate-800">Pescadería</option>
-                       <option value="Panadería" className="text-slate-800">Panadería/Platos</option>
-                       <option value="Frutería" className="text-slate-800">Frutería</option>
-                       <option value="Sala" className="text-slate-800">Sala</option>
-                     </select>
-                     <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-white/30">
-                       <ChevronDown size={14} />
-                     </div>
-                   </div>
-                 </div>
-
-               </>
-             )}
-             </>)}
+             {!esInvitado && <MiPuesto user={user} saveToCloud={saveToCloud} applyProfileLocally={applyProfileLocally} />}
 
              {/* Fecha de alta. Sale de aquí la parte proporcional de dos cosas:
                  las pagas extra (quien no lleva el periodo entero cobra solo lo
@@ -387,9 +172,9 @@ export const SettingsView = React.memo(function SettingsView({ user, settings, s
              )}
           </div>
 
-          {/* Objetivos a mano: solo para quien está fuera de ANGED. De su convenio no
-              sabemos nada, así que los pone él. Lo que deje vacío sale como contador. */}
-          {esOtraEmpresa && (
+          {/* Objetivos a mano: quien está fuera de ANGED (de su convenio no sabemos nada)
+              y El Corte Inglés. Lo que dejen vacío sale como contador. */}
+          {!tieneObjetivosDeConvenio(user) && (
             <div data-tour="set-objetivos" className="flex flex-col gap-4 bg-gradient-to-b from-white/[0.08] to-white/[0.02] p-4 rounded-2xl border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.07)]">
               <div className="flex items-center gap-2">
                 <Target size={14} className="text-marca-500" />
@@ -398,7 +183,7 @@ export const SettingsView = React.memo(function SettingsView({ user, settings, s
               <p className="text-[11px] text-white/60 font-medium leading-snug -mt-2">
                 {esInvitado
                   ? 'Sin cuenta la app no sabe tu convenio. Escribe aquí tus objetivos anuales y el Resumen los usará. Lo que dejes vacío se muestra como contador, sin barra.'
-                  : 'No conocemos el convenio de tu empresa. Escribe aquí tus objetivos anuales y el Resumen los usará. Lo que dejes vacío se muestra como contador, sin barra.'}
+                  : 'Escribe aquí tus objetivos anuales y el Resumen los usará. Lo que dejes vacío se muestra como contador, sin barra.'}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 {CUSTOM_TARGET_FIELDS.map(({ key, label, max }) => (

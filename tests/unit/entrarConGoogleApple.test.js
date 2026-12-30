@@ -91,17 +91,17 @@ describe('perfil del alta (registro y "completa tu alta")', () => {
   const lista = ['Mercadona', 'Taller Pepe'];
 
   it('sin empresa no deja seguir', () => {
-    expect(perfilDesdeFormulario(formulario({}), { email: 'a@b.es' })).toEqual({ error: 'Selecciona tu empresa.' });
+    expect(perfilDesdeFormulario(formulario({}), { email: 'a@b.es' })).toEqual({ error: 'Escribe el nombre de tu empresa.' });
   });
 
   it('ANGED sin rango no deja seguir (antes se colaba "Jefes")', () => {
-    const r = perfilDesdeFormulario(formulario({ company: 'Supercor', store: 'X' }), { email: 'a@b.es' });
+    const r = perfilDesdeFormulario(formulario({ companyName: 'Supercor', store: 'X' }), { email: 'a@b.es' });
     expect(r).toEqual({ error: 'Selecciona tu rango.' });
   });
 
   it('ANGED: empresa, tienda, rango y fecha', () => {
     const { perfil } = perfilDesdeFormulario(
-      formulario({ company: 'Supercor', rank: 'Jefes', store: 'Tienda 1', fullName: '  Ana Gil ', fechaAlta: '2026-03-01' }),
+      formulario({ companyName: 'super cor', rank: 'Jefes', store: 'Tienda 1', fullName: '  Ana Gil ', fechaAlta: '2026-03-01' }),
       { email: 'ana@x.es', otrasEmpresas: lista },
     );
     expect(perfil).toEqual({
@@ -111,21 +111,21 @@ describe('perfil del alta (registro y "completa tu alta")', () => {
   });
 
   it('empresa de la lista: sin tienda ni rango y marcada como no verificada', () => {
-    const { perfil } = perfilDesdeFormulario(formulario({ company: 'Mercadona', rank: 'Jefes' }), { email: 'a@b.es', otrasEmpresas: lista });
+    const { perfil } = perfilDesdeFormulario(formulario({ companyName: 'mercadona', rank: 'Jefes' }), { email: 'a@b.es', otrasEmpresas: lista });
     expect(perfil).toMatchObject({ company: 'Mercadona', companyVerified: false, store: '', rank: '', fullName: 'Compañero/a' });
   });
 
-  it('"Otra empresa" escrita igual que una de la lista se guarda con el nombre de la lista', () => {
+  it('empresa escrita igual que una de la lista se guarda con el nombre de la lista', () => {
     const { perfil } = perfilDesdeFormulario(
-      formulario({ company: 'Otra empresa', companyName: 'taller  pepe' }),
+      formulario({ companyName: 'taller  pepe' }),
       { email: 'a@b.es', otrasEmpresas: lista },
     );
     expect(perfil.company).toBe('Taller Pepe');
   });
 
-  it('"Otra empresa" nueva se guarda limpia, para que la revise el admin', () => {
+  it('empresa nueva se guarda limpia, para que la revise el admin', () => {
     const { perfil } = perfilDesdeFormulario(
-      formulario({ company: 'Otra empresa', companyName: '  Bar   Pepa ' }),
+      formulario({ companyName: '  Bar   Pepa ' }),
       { email: 'a@b.es', otrasEmpresas: lista },
     );
     expect(perfil.company).toBe('Bar Pepa');

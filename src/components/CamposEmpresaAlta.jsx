@@ -1,81 +1,77 @@
 import { useState, useMemo } from 'react';
-import { Store, ChevronDown, Building2 } from 'lucide-react';
+import { Store, ChevronDown, Building2, CheckCircle2 } from 'lucide-react';
 import { InputGroup } from './UIComponents';
-import { COMPANY_RULES, OTHER_COMPANY, isKnownCompany } from '../constants/config';
+import { SugerenciaEmpresa } from './SugerenciaEmpresa';
+import { COMPANY_RULES } from '../constants/config';
 import { storesForCompany, formatStoreName } from '../constants/stores';
+import { reconocerEmpresa, sugerirEmpresa, nombreVisibleEmpresa } from '../utils/reconocerEmpresa';
 
 /**
  * Empresa, rango, tienda y fecha de alta de una cuenta nueva. Lo usan el registro
  * con correo (AuthView) y el "completa tu alta" tras entrar con Google o Apple
  * (CompletarAlta). Los valores se leen con FormData del <form> que lo contiene
- * (nombres company, rank, store, companyName, fechaAlta) y los interpreta
+ * (nombres companyName, companyConfirmada, rank, store, fechaAlta) y los interpreta
  * perfilDesdeFormulario (utils/perfilAlta.js).
  *
- * `otrasEmpresas` viene del padre (useOtrasEmpresas) porque el padre también la
- * necesita al guardar, para escribir el nombre tal y como está en la lista.
+ * La empresa SE ESCRIBE: no se enseña ninguna lista (decisión de Óscar, 30-dic-2026).
+ * Si es una de las que tienen convenio en la app, aparecen su rango y su tienda.
  */
-export default function CamposEmpresaAlta({ otrasEmpresas }) {
-  // Empieza VACÍA a propósito: con "Supercor" preseleccionado, quien no se fijaba
-  // se registraba en una empresa que no es la suya (y con ella, en una tienda y un
-  // convenio ajenos). Sin valor por defecto, elegir empresa es un acto consciente.
-  const [empresa, setEmpresa] = useState('');
-  // Empresa de fuera de ANGED: la escribe el usuario.
-  const esOtraEmpresa = empresa === OTHER_COMPANY;
-  // Solo las empresas de ANGED tienen convenio conocido, y por tanto rango y centro.
-  const esANGED = isKnownCompany(empresa);
+export default function CamposEmpresaAlta() {
+  const [escrita, setEscrita] = useState('');
+  // Texto con el que salió del campo: la pregunta "¿Querías decir…?" espera a que
+  // termine, porque a medio escribir "Supercor" ya se parece a "Superco".
+  const [revisada, setRevisada] = useState(null);
+  const [confirmada, setConfirmada] = useState(null); // texto al que dijo "No, es otra"
+
+  const empresa = reconocerEmpresa(escrita);
+  const sugerida = revisada === escrita && confirmada !== escrita ? sugerirEmpresa(escrita) : null;
 
   const tiendas = useMemo(
-    () => [...storesForCompany(empresa)].sort((a, b) => a.name.localeCompare(b.name)),
+    () => (empresa ? [...storesForCompany(empresa)].sort((a, b) => a.name.localeCompare(b.name)) : []),
     [empresa]
   );
 
   return (
     <>
-      {/* El select de EMPRESA se pinta UNA sola vez y es CONTROLADO. Antes había dos
-          copias, una en cada rama de un ternario, y ninguna controlada: al elegir
-          "Otra empresa" React montaba la otra, que nacía en su primera opción
-          ("Supercor") y había que elegir dos veces. La rejilla de dos columnas solo
-          se activa cuando hay Rango al lado; el select no se mueve en el árbol. */}
-      <div className={esANGED ? 'grid grid-cols-2 gap-2' : ''}>
-        <div className="space-y-0.5">
-          <label htmlFor="alta-empresa" className="text-[10px] font-black text-marca-700 uppercase ml-1 tracking-tight">Empresa</label>
-          <select
-            id="alta-empresa"
-            name="company"
-            value={empresa}
-            onChange={(e) => setEmpresa(e.target.value)}
-            required
-            className="w-full bg-slate-50 border-none p-1.5 rounded-lg text-sm outline-none ring-1 ring-slate-200"
-          >
-            <option value="" disabled>Selecciona tu empresa...</option>
-            {/* Agrupadas porque son muchas: el grupo también dice la verdad de por
-                qué unas piden centro y rango y otras no. */}
-            <optgroup label="Con convenio en la app">
-              {Object.keys(COMPANY_RULES).map((c) => <option key={c} value={c}>{c}</option>)}
-            </optgroup>
-            <optgroup label="Otras empresas">
-              {otrasEmpresas.map((c) => <option key={c} value={c}>{c}</option>)}
-              <option value={OTHER_COMPANY}>{OTHER_COMPANY}</option>
-            </optgroup>
-          </select>
-        </div>
-        {/* Rango: solo con empresa de ANGED. `key` lo devuelve a vacío al cambiar de
-            empresa (los rangos de S. Express no son los de Supercor). Empieza VACÍO
-            y es obligatorio: sin la opción vacía el navegador enseñaba "Jefes". */}
-        {esANGED && (
+      <InputGroup
+        label="¿En qué empresa trabajas?" name="companyName" maxLength={60} small icon={<Building2 size={14}/>}
+        value={escrita}
+        placeholder="Escribe el nombre"
+        autoComplete="organization"
+        onChange={(e) => setEscrita(e.target.value)}
+        onBlur={() => setRevisada(escrita)}
+        onKeyDown={(e) => { if (e.key === 'Enter') setRevisada(escrita); }}
+      />
+      <input type="hidden" name="companyConfirmada" value={confirmada === escrita ? '1' : ''} />
+      {sugerida && (
+        <SugerenciaEmpresa
+          empresa={sugerida}
+          onSi={() => setEscrita(nombreVisibleEmpresa(sugerida))}
+          onNo={() => setConfirmada(escrita)}
+        />
+      )}
+
+      {/* Rango: solo con convenio conocido. `key` lo devuelve a vacío al cambiar de
+          empresa (los rangos de S. Express no son los de Supercor). Empieza VACÍO y es
+          obligatorio: sin la opción vacía el navegador enseñaba "Jefes". */}
+      {empresa && (
+        <>
+          <p data-testid="empresa-reconocida" role="status" className="text-[11px] text-marca-700 font-bold ml-1 leading-snug flex items-center gap-1.5">
+            <CheckCircle2 size={14} className="shrink-0" /> Conocemos tu convenio: elige tu rango y tu tienda.
+          </p>
           <div className="space-y-0.5">
             <label htmlFor="alta-rango" className="text-[10px] font-black text-marca-700 uppercase ml-1 tracking-tight">Rango</label>
             <select id="alta-rango" key={empresa} name="rank" required defaultValue="" className="w-full bg-slate-50 border-none p-1.5 rounded-lg text-sm outline-none ring-1 ring-slate-200">
               <option value="" disabled>Selecciona tu rango...</option>
-              {Object.keys(COMPANY_RULES[empresa] || {}).map((r) => <option key={r} value={r}>{r}</option>)}
+              {Object.keys(COMPANY_RULES[empresa]).map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
           </div>
-        )}
-      </div>
+        </>
+      )}
 
-      {/* Centro/tienda: igual que el rango, solo para ANGED. El `key` evita enviar
+      {/* Centro/tienda: igual que el rango. El `key` evita enviar
           una tienda de Supercor con la empresa ECI ya seleccionada. */}
-      {esANGED && (
+      {empresa && (
         <div className="space-y-0.5">
           <label htmlFor="alta-tienda" className="text-[10px] font-black text-marca-700 uppercase ml-1 tracking-tight flex items-center gap-1">
             <Store size={10}/> Centro / Tienda
@@ -99,11 +95,6 @@ export default function CamposEmpresaAlta({ otrasEmpresas }) {
             </div>
           </div>
         </div>
-      )}
-
-      {/* Fuera de ANGED: solo el nombre que escriba. Ni rango ni centro. */}
-      {esOtraEmpresa && (
-        <InputGroup label="Nombre de empresa" name="companyName" maxLength={60} small icon={<Building2 size={14}/>} />
       )}
 
       {/* Opcional: sin fecha se asume año completo — paga extra entera y objetivos

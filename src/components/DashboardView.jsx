@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Briefcase, Coffee, Plane, Sun, HardHat, PartyPopper, Timer } from 'lucide-react';
+import { Briefcase, Coffee, Plane, Sun, PartyPopper, Timer } from 'lucide-react';
 import { formatTotalTime } from '../utils/dateUtils';
-import { hasKnownConvenio } from '../constants/config';
+import { tieneObjetivosDeConvenio } from '../constants/config';
 import { computeShiftStats, contarPeriodo } from '../hooks/useShifts';
 import { periodoDe, moverReferencia, esPeriodoActual, etiquetaHoras, mesInicioVentana } from '../utils/periodos';
 import { SelectorPeriodo } from './SelectorPeriodo';
@@ -34,11 +34,6 @@ const BURBUJA = {
  * servían para eso) se quitaron el 15-dic-2026: el Resumen es solo el del usuario.
  */
 export const DashboardView = React.memo(function DashboardView({ user, shifts, shiftsMap }) {
-  // El cuadrante de ECI aún no está modelado, así que sus cifras no significarían nada.
-  // Solo aplica al ECI de verdad: si alguien de fuera escribió "ECI" a mano en su
-  // empresa, es otra cosa y su resumen se pinta con normalidad (sin objetivos).
-  const esECI = hasKnownConvenio(user) && user?.company === "ECI";
-
   const [vista, setVista] = useState('anio');
   // Fecha que decide qué año / mes / semana se ve; las flechas la mueven.
   const [referencia, setReferencia] = useState(() => new Date());
@@ -71,10 +66,10 @@ export const DashboardView = React.memo(function DashboardView({ user, shifts, s
   const mover = useCallback((pasos) => setReferencia((r) => moverReferencia(vista, r, pasos)), [vista]);
   const irAHoy = useCallback(() => setReferencia(new Date()), []);
 
-  // El tutorial explica los contadores a quien no tiene convenio (sus objetivos, si
+  // El tutorial explica los contadores a quien no tiene objetivos de convenio (sus objetivos, si
   // los tiene, se los pone él); a quien lo tiene, las barras de ObjetivosAnio. Los
   // pasos `optional` de screenTips se caen solos si su elemento no está.
-  const libre = (id) => (hasKnownConvenio(user) ? undefined : `${id}-libre`);
+  const libre = (id) => (tieneObjetivosDeConvenio(user) ? undefined : `${id}-libre`);
   // Sin cuenta (decisión de Óscar, 15-dic-2026): domingos y festivos por separado y
   // el saldo de horas sobre la jornada diaria que pone en Ajustes (ver contarDias).
   // Con cuenta siguen juntos, que es como los cuenta el convenio de ANGED.
@@ -94,20 +89,6 @@ export const DashboardView = React.memo(function DashboardView({ user, shifts, s
     { etiqueta: 'Vacaciones', valor: stats.vacacionesCount, Icono: Plane },
     { etiqueta: 'Domingos y festivos', valor: stats.domingosCount, Icono: Sun, tour: libre('res-domingos') },
   ];
-
-  if (esECI) {
-    return (
-      <div className="flex flex-col animate-in fade-in duration-300 gap-5 pb-20">
-        <div className="rounded-[2rem] p-6 flex flex-col items-center justify-center min-h-[300px] text-center" style={PANEL}>
-          <span className="grid place-items-center w-14 h-14 rounded-2xl text-white mb-4" style={{ background: 'linear-gradient(180deg,#fbbf24,#d97706)', boxShadow: '0 6px 14px rgba(217,119,6,0.35), inset 0 1px 1px rgba(255,255,255,0.5)' }}><HardHat size={26} /></span>
-          <h2 className="text-sm font-black text-slate-800 uppercase italic tracking-widest">En construcción</h2>
-          <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-2 max-w-[15rem]">
-            El resumen del calendario para El Corte Inglés estará disponible próximamente
-          </p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-col animate-in fade-in duration-300 gap-4 pb-20">

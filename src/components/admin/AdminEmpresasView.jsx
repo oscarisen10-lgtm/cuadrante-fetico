@@ -91,8 +91,8 @@ function EmpresaConUsuarios({ empresa, anadida, onAbrir }) {
 
 /**
  * AdminEmpresasView — modo admin, pestaña Empresas. Arriba, los nombres que la gente
- * ha escrito a mano en "Otra empresa" y aún no están en la lista: el admin los añade
- * (decisión de Óscar, 15-dic-2026) y desde entonces salen en el desplegable de todos.
+ * ha escrito y aún no están en la lista: el admin los añade (decisión de Óscar,
+ * 15-dic-2026) y desde entonces todos los que la escriban se guardan con ese nombre.
  * Debajo, todas las empresas con sus usuarios, para abrir la ficha de cualquiera.
  */
 export function AdminEmpresasView() {
@@ -156,7 +156,7 @@ export function AdminEmpresasView() {
               {grupos.nuevas.map((g) => <EmpresaNueva key={g.clave} grupo={g} onAnadir={anadir} ocupado={ocupado} />)}
               {grupos.sinNombre.length > 0 && (
                 <p className="text-[10px] text-slate-500 leading-snug px-1">
-                  {grupos.sinNombre.length === 1 ? '1 usuario eligió' : `${grupos.sinNombre.length} usuarios eligieron`} «Otra empresa» sin escribir cuál.
+                  {grupos.sinNombre.length === 1 ? '1 usuario no ha escrito' : `${grupos.sinNombre.length} usuarios no han escrito`} el nombre de su empresa.
                 </p>
               )}
             </div>

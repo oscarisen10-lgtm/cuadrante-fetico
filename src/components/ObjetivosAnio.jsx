@@ -2,7 +2,7 @@ import React from 'react';
 import { Target } from 'lucide-react';
 import { StatBar } from './UIComponents';
 import { formatTotalTime } from '../utils/dateUtils';
-import { tieneFindeLargoDe4Dias, hasKnownConvenio } from '../constants/config';
+import { tieneFindeLargoDe4Dias, tieneObjetivosDeConvenio } from '../constants/config';
 
 const PANEL = {
   background: 'linear-gradient(180deg,#ffffff,#f8f9fb)',
@@ -60,7 +60,7 @@ export const ObjetivosAnio = React.memo(function ObjetivosAnio({ user, stats, ti
   // El tutorial de las barras habla del convenio: solo se marcan para quien lo tiene.
   // A quien se pone los objetivos a mano se le explican los contadores de arriba
   // (los data-tour "-libre", ver DashboardView y screenTips).
-  const conConvenio = hasKnownConvenio(user);
+  const conConvenio = tieneObjetivosDeConvenio(user);
   const tour = (id) => (conConvenio ? id : undefined);
 
   if (sinObjetivos) {
@@ -70,7 +70,7 @@ export const ObjetivosAnio = React.memo(function ObjetivosAnio({ user, stats, ti
         <p className="text-[11px] text-slate-500 font-medium leading-snug">
           {user?.isGuest
             ? 'Pon tus objetivos a mano en Ajustes. Con una cuenta, la app usa los del convenio de tu empresa.'
-            : 'No conocemos el convenio de tu empresa. Puedes fijar tus objetivos a mano en Ajustes.'}
+            : 'Pon tus objetivos en Ajustes, en «Mis Objetivos», y aquí verás cómo vas.'}
         </p>
       </div>
     );

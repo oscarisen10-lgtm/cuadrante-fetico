@@ -66,7 +66,7 @@ export default function CompletarAlta({ pendiente, onSalir }) {
               </p>
             )}
             <InputGroup label="Nombre Apellidos" name="fullName" small icon={<User size={14}/>} defaultValue={nombreInicial} maxLength={80} />
-            <CamposEmpresaAlta otrasEmpresas={otrasEmpresas} />
+            <CamposEmpresaAlta />
           </div>
           <div className="mt-3 space-y-2 shrink-0">
             {/* Aquí y no dentro de la zona que se desplaza: ahí quedaba fuera de la vista. */}

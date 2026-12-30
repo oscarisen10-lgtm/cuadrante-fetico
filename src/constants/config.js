@@ -1,3 +1,5 @@
+import { reconocerEmpresa } from '../utils/reconocerEmpresa';
+
 export const CONFIG = {
   MAX_DIAS_HA: 15,
   LIMITE_ANUAL_HORAS: 1770,
@@ -120,11 +122,8 @@ export const claveEmpresa = (nombre) =>
     .toLowerCase();
 
 // ¿Es el nombre de una empresa con convenio, escrito como sea ("supercor ")? Esas no
-// pueden entrar en "Otras empresas": tienen su propio grupo en el desplegable.
-export const esNombreDeAnged = (nombre) => {
-  const clave = claveEmpresa(nombre);
-  return !!clave && Object.keys(COMPANY_RULES).some((k) => claveEmpresa(k) === clave);
-};
+// pueden entrar en "Otras empresas": la app les aplica su convenio.
+export const esNombreDeAnged = (nombre) => reconocerEmpresa(nombre) !== null;
 
 // Nombre limpio para guardar: sin espacios de más.
 export const limpiarNombreEmpresa = (nombre) => String(nombre || "").trim().replace(/\s+/g, " ");
@@ -207,8 +206,15 @@ export const jornadaDiariaDe = (user) => {
   return Number.isFinite(j) && j > 0 && j <= JORNADA_DIARIA_MAXIMA ? j : JORNADA_DIARIA_POR_DEFECTO;
 };
 
+//
+// El Corte Inglés es la excepción: tiene tienda, festivos y permisos de ANGED, pero su
+// cuadrante no lo conocemos, así que los objetivos los pone cada uno en Ajustes
+// (decisión de Óscar, 30-dic-2026; antes su Resumen salía "En construcción").
+export const tieneObjetivosDeConvenio = (user) =>
+  hasKnownConvenio(user) && user.company !== "ECI";
+
 export const resolveTargets = (user) => {
-  if (hasKnownConvenio(user)) {
+  if (tieneObjetivosDeConvenio(user)) {
     return COMPANY_RULES[user.company][user?.rank] || COMPANY_RULES["Supercor"]["Personal de fresco"];
   }
   return normalizeCustomTargets(user?.customTargets);

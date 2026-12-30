@@ -175,7 +175,7 @@ export default function AuthView({ onClose, registroInicial = false }) {
               <>
                 <InputGroup label="Nombre Apellidos" name="fullName" small icon={<User size={14}/>} />
                 <InputGroup label="Email" name="email" type="email" small icon={<Mail size={14}/>} />
-                <CamposEmpresaAlta otrasEmpresas={otrasEmpresas} />
+                <CamposEmpresaAlta />
                 <InputGroup label={`Contraseña (mín. ${MIN_PASSWORD})`} name="password" type="password" minLength={MIN_PASSWORD} small icon={<Lock size={14}/>} />
                 <InputGroup label="Repetir Contraseña" name="confirmPassword" type="password" minLength={MIN_PASSWORD} small icon={<ShieldCheck size={14}/>} />
               </>

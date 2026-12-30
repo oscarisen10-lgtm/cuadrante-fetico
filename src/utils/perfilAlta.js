@@ -2,26 +2,27 @@
 // registro con correo (AuthView) y el "completa tu alta" de quien entra por
 // primera vez con Google o Apple (CompletarAlta): las dos pantallas piden lo mismo
 // —empresa, rango, tienda, fecha de alta— y tienen que guardarlo igual.
-import { OTHER_COMPANY, isKnownCompany, buscarEnLista, limpiarNombreEmpresa } from '../constants/config';
+import { buscarEnLista, limpiarNombreEmpresa } from '../constants/config';
+import { reconocerEmpresa, sugerirEmpresa, nombreVisibleEmpresa } from './reconocerEmpresa';
 
 /**
- * @param {FormData|{get:(k:string)=>any}} formData  campos company, rank, store,
- *   companyName, fechaAlta y fullName.
+ * @param {FormData|{get:(k:string)=>any}} formData  campos companyName,
+ *   companyConfirmada, rank, store, fechaAlta y fullName.
  * @param {{email: string, otrasEmpresas: string[]}} extra
  * @returns {{perfil: object} | {error: string}}
  */
 export const perfilDesdeFormulario = (formData, { email, otrasEmpresas = [] }) => {
-  // Sin `|| "Supercor"`: "" es un estado real (nadie ha elegido). Si se colara,
-  // registraría al usuario en una empresa que no es la suya, con su convenio y sus
-  // tiendas. El `required` del select ya lo impide; esto es el cinturón.
-  const empresa = formData.get('company');
-  if (!empresa) return { error: 'Selecciona tu empresa.' };
-
-  // Fuera de ANGED es TODO lo que no está en COMPANY_RULES: tanto "Otra empresa"
-  // como las que salen por su nombre (Mercadona, Lidl…). Comprobar solo
-  // `=== OTHER_COMPANY` metería a quien eligiera "Mercadona" por la rama de ANGED:
-  // con el convenio de Supercor y una tienda por defecto.
-  const otraEmpresa = !isKnownCompany(empresa);
+  // La empresa la escribe el usuario (decisión de Óscar, 30-dic-2026). Si es una de las
+  // que tienen convenio en la app, se le aplica; si solo se PARECE, se pregunta antes:
+  // ni inventarle un convenio ni dejarle sin él por una errata.
+  const escrita = limpiarNombreEmpresa(formData.get('companyName'));
+  if (!escrita) return { error: 'Escribe el nombre de tu empresa.' };
+  const conocida = reconocerEmpresa(escrita);
+  const parecida = formData.get('companyConfirmada') ? null : sugerirEmpresa(escrita);
+  if (parecida) {
+    return { error: `¿Querías decir ${nombreVisibleEmpresa(parecida)}? Respóndelo debajo del nombre de la empresa.` };
+  }
+  const otraEmpresa = !conocida;
 
   // Sin opción vacía, el <select> de rango mostraba la primera ("Jefes") y quien no
   // lo tocaba se daba de alta como jefe, con objetivos de convenio que no son los suyos.
@@ -34,13 +35,9 @@ export const perfilDesdeFormulario = (formData, { email, otrasEmpresas = [] }) =
   const fechaAlta = formData.get('fechaAlta') || '';
 
   if (otraEmpresa) {
-    // "Otra empresa" es la única que pide el nombre por escrito. Si lo que escribe
-    // ya está en la lista ("mercadona"), se guarda con el nombre de la lista; si no,
-    // lo verá el admin en su pantalla Empresas para añadirlo.
-    const escrita = formData.get('companyName');
-    const company = empresa === OTHER_COMPANY
-      ? (buscarEnLista(escrita, otrasEmpresas) ?? (limpiarNombreEmpresa(escrita) || OTHER_COMPANY))
-      : empresa;
+    // Si ya la conoce el admin ("mercadona"), se guarda con el nombre de la lista; si
+    // no, la verá en su pantalla Empresas.
+    const company = buscarEnLista(escrita, otrasEmpresas) ?? escrita;
     return {
       perfil: {
         email,
@@ -61,7 +58,7 @@ export const perfilDesdeFormulario = (formData, { email, otrasEmpresas = [] }) =
     perfil: {
       email,
       fullName: nombre,
-      company: empresa,
+      company: conocida,
       store: formData.get('store') || 'Centro sin definir',
       rank: rango,
       fechaAlta,
