@@ -9,15 +9,14 @@ import { Capacitor } from '@capacitor/core';
  * `DE_PRUEBA` sea true; para forzar un anuncio de ejemplo hay que poner el bloque de
  * prueba de Google (ca-app-pub-3940256099942544/1033173712) un momento.
  *
- * iPhone: `isTesting: true` enseña el anuncio de ejemplo de Google. Está así SOLO para la
- * prueba en TestFlight; pasarlo a false antes de enviar la app a revisión.
+ * iPhone: anuncios REALES desde la build 210 (antes, en TestFlight, el de ejemplo).
  * `npa` pide anuncios sin personalizar: así no se rastrea a nadie y Apple no exige el
  * aviso «¿Permitir que la app te rastree?». Si se quita, hay que pedir ese permiso
  * (NSUserTrackingUsageDescription) y cambiar las etiquetas de privacidad de la App Store.
  */
 const ANUNCIO = {
   android: { adId: 'ca-app-pub-8874717205843766/8902879069', isTesting: false },
-  ios: { adId: 'ca-app-pub-8874717205843766/2245080725', isTesting: true, npa: true },
+  ios: { adId: 'ca-app-pub-8874717205843766/2245080725', isTesting: false, npa: true },
 };
 
 export const hayAnuncios = () => Capacitor.getPlatform() in ANUNCIO;
